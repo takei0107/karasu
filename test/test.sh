@@ -3,20 +3,23 @@
 BUILD_DIR=./build
 BIN=$BUILD_DIR/karasu
 
-test_socket_created_successfully() {
-  if ! $BIN ; then
-    result=$?
-    if [ $result -eq 2 ] ; then
-      echo "socket creation failed"
-    elif [ $result -eq 3 ]; then
-      echo "socket closing failed"
-    fi
-    return 1
-  fi
+test_prepare_socket_successfully() {
+  $BIN
+  result=$?
+
+  case $result in
+    0) ;;
+    2) echo "socket creation failed" ;;
+    3) echo "address binding failed" ;;
+    99) echo "socket closing failed" ;;
+    *) echo "unknown error"
+  esac
+
+  return $result
 }
 
 main() {
-  if test_socket_created_successfully ; then
+  if test_prepare_socket_successfully ; then
     echo "test OK!"
   else
     echo "test NG!"
