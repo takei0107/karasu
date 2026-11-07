@@ -1,15 +1,17 @@
 #!/bin/bash
 
-test_print_karasu() {
-  out=$(./build/karasu)
-  if [ ! "$out" = "karasu" ]; then
-    echo "output is not \"karasu\""
+BUILD_DIR=./build
+BIN=$BUILD_DIR/karasu
+
+test_socket_created_successfully() {
+  if ! $BIN ; then
+    echo "socket creation failed"
     return 1
   fi
 }
 
 main() {
-  if test_print_karasu ; then
+  if test_socket_created_successfully ; then
     echo "test OK!"
   else
     echo "test NG!"
