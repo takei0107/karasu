@@ -5,7 +5,12 @@ BIN=$BUILD_DIR/karasu
 
 test_socket_created_successfully() {
   if ! $BIN ; then
-    echo "socket creation failed"
+    result=$?
+    if [ $result -eq 2 ] ; then
+      echo "socket creation failed"
+    elif [ $result -eq 3 ]; then
+      echo "socket closing failed"
+    fi
     return 1
   fi
 }
