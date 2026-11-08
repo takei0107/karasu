@@ -12,11 +12,14 @@
 #define BACKLOG 10
 
 #define RECV_BUF_SIZE 1024
+#define SEND_BUF_SIZE 1024
 
 int main()
 {
-    char recvBuf[RECV_BUF_SIZE];
+    char recvBuf[RECV_BUF_SIZE], sendBuf[SEND_BUF_SIZE];
+    char *sendMsg;
     int serverSock, clientSock;
+    size_t sendLen;
     ssize_t recvSize;
     struct sockaddr_in serverAddr, clientAddr;
     socklen_t clientAddrLen;
@@ -57,6 +60,14 @@ int main()
     }
     recvBuf[recvSize] = '\0';
     printf("received=%s\n", recvBuf);
+
+    sendMsg = "karasu";
+    strcpy(sendBuf, sendMsg);
+    sendLen = strlen(sendMsg);
+    if (send(clientSock, sendBuf, sendLen, 0) != sendLen) {
+        perror("send(2) failed");
+        exit(7);
+    }
 
     if (close(clientSock) < 0) {
         perror("close(2) failed");
