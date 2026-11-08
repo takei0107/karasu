@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdint.h>
 #include <unistd.h>
 #include <sys/socket.h>
 #include <netinet/in.h>
@@ -12,30 +13,45 @@
 
 int main()
 {
-    int sock;
-    struct sockaddr_in addr;
+    int serverSock, clientSock;
+    struct sockaddr_in serverAddr, clientAddr;
+    socklen_t clientAddrLen;
 
-    if ((sock = socket(AF_INET, SOCK_STREAM, 0)) < 0) {
+    if ((serverSock = socket(AF_INET, SOCK_STREAM, 0)) < 0) {
         perror("socket(2) failed");
         exit(2);
     }
+    printf("socket created\n");
 
-    memset(&addr, 0, sizeof(addr));
-    addr.sin_family = AF_INET;
-    addr.sin_addr.s_addr = htonl(INADDR_ANY);
-    addr.sin_port = SERVER_PORT;
+    memset(&serverAddr, 0, sizeof(serverAddr));
+    serverAddr.sin_family = AF_INET;
+    serverAddr.sin_addr.s_addr = htonl(INADDR_ANY);
+    serverAddr.sin_port = htons(SERVER_PORT);
 
-    if (bind(sock, (struct sockaddr *)&addr, sizeof(addr)) < 0) {
+    if (bind(serverSock, (struct sockaddr *)&serverAddr, sizeof(serverAddr)) < 0) {
         perror("bind(2) failed");
         exit(3);
     }
+    printf("binding OK\n");
 
-    if (listen(sock, BACKLOG) < 0) {
+    if (listen(serverSock, BACKLOG) < 0) {
         perror("listen(2) failed");
         exit(4);
     }
+    printf("listening start\n");
 
-    if (close(sock) < 0) {
+    clientAddrLen = sizeof(clientAddr);
+    if ((clientSock = accept(serverSock, (struct sockaddr *)&clientAddr, &clientAddrLen)) < 0) {
+        perror("accept(2) failed");
+        exit(5);
+    }
+    printf("accepted\n");
+    if (close(clientSock) < 0) {
+        perror("close(2) failed");
+        exit(99);
+    }
+
+    if (close(serverSock) < 0) {
         perror("close(2) failed");
         exit(99);
     }

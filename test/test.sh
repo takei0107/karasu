@@ -3,8 +3,16 @@
 BUILD_DIR=./build
 BIN=$BUILD_DIR/karasu
 
-test_prepare_socket() {
-  $BIN
+SERVER_IP=127.0.0.1
+SERVER_PORT=8080
+
+test_server() {
+  $BIN &
+  pid=$!
+
+  echo "Test Data" | nc -N $SERVER_IP $SERVER_PORT
+
+  wait $pid
   result=$?
 
   case $result in
@@ -12,6 +20,7 @@ test_prepare_socket() {
     2) echo "socket creation failed" ;;
     3) echo "address binding failed" ;;
     4) echo "socket listening failed" ;;
+    5) echo "socket accepting failed" ;;
     99) echo "socket closing failed" ;;
     *) echo "unknown error"
   esac
@@ -20,7 +29,7 @@ test_prepare_socket() {
 }
 
 main() {
-  if test_prepare_socket ; then
+  if test_server ; then
     echo "test OK!"
   else
     echo "test NG!"
