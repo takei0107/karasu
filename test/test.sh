@@ -10,7 +10,7 @@ test_server() {
   $BIN &
   pid=$!
 
-  echo "Test Data" | nc -N $SERVER_IP $SERVER_PORT
+  echo "Test Data" | nc $SERVER_IP $SERVER_PORT
 
   wait $pid
   result=$?
@@ -21,6 +21,7 @@ test_server() {
     3) echo "address binding failed" ;;
     4) echo "socket listening failed" ;;
     5) echo "socket accepting failed" ;;
+    6) echo "data receiving failed" ;;
     99) echo "socket closing failed" ;;
     *) echo "unknown error"
   esac

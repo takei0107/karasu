@@ -11,9 +11,13 @@
 #define SERVER_PORT 8080
 #define BACKLOG 10
 
+#define RECV_BUF_SIZE 1024
+
 int main()
 {
+    char recvBuf[RECV_BUF_SIZE];
     int serverSock, clientSock;
+    ssize_t recvSize;
     struct sockaddr_in serverAddr, clientAddr;
     socklen_t clientAddrLen;
 
@@ -46,6 +50,14 @@ int main()
         exit(5);
     }
     printf("accepted\n");
+
+    if ((recvSize = recv(clientSock, recvBuf, RECV_BUF_SIZE, 0)) < 0) {
+        perror("recv(2) failed");
+        exit(6);
+    }
+    recvBuf[recvSize] = '\0';
+    printf("received=%s\n", recvBuf);
+
     if (close(clientSock) < 0) {
         perror("close(2) failed");
         exit(99);
