@@ -9,14 +9,35 @@ SERVER_PORT=8080
 test_server() {
   TEST_DATA="Test Data"
   EXPECTED="karasu"
+  TIME_OUT_COUNT=3
 
   $BIN &
   pid=$!
 
-  reply=$(echo "$TEST_DATA" | nc -N $SERVER_IP $SERVER_PORT)
-  if [ $? -ne 0 ] ; then
-    echo "test nc command failed"
-    return 1
+  try_count=0
+  listening_ready=0
+  while [ $listening_ready -eq 0 ] ; do
+    if ss -lntp | grep ":$SERVER_PORT" | grep -q "pid=$pid" ; then
+      listening_ready=1
+    else
+      if [ $try_count -ge $TIME_OUT_COUNT ] ; then
+        break
+      fi
+      try_count=$((try_count + 1))
+      echo "wait until listening start (num of tries=$try_count)..."
+      sleep 1
+    fi
+  done
+
+  if [ $listening_ready -eq 1 ] ; then
+    reply=$(echo "$TEST_DATA" | nc -N $SERVER_IP $SERVER_PORT)
+    nc_result=$?
+    if [ $nc_result -ne 0 ] ; then
+      echo "test nc command failed. code=$nc_result"
+      return 1
+    fi
+  else
+    echo "server might not start listening. please check process=$pid"
   fi
 
   wait $pid
@@ -35,8 +56,9 @@ test_server() {
     5) echo "socket accepting failed" ;;
     6) echo "data receiving failed" ;;
     7) echo "data sending failed" ;;
-    99) echo "socket closing failed" ;;
-    *) echo "unknown error"
+    98) echo "socket closing failed" ;;
+    99) echo "common error" ;;
+    *) echo "unknown error" ;;
   esac
 
   return $result

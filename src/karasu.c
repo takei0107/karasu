@@ -1,12 +1,5 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <stdint.h>
-#include <unistd.h>
-#include <sys/socket.h>
-#include <netinet/in.h>
-#include <netinet/tcp.h>
-#include <arpa/inet.h>
+#include "./karasu.h"
+#include "./server.h"
 
 #define SERVER_PORT 8080
 #define BACKLOG 10
@@ -18,39 +11,37 @@ int main()
 {
     char recvBuf[RECV_BUF_SIZE], sendBuf[SEND_BUF_SIZE];
     char *sendMsg;
-    int serverSock, clientSock;
+    int result, serverSock, clientSock;
     size_t sendLen;
     ssize_t recvSize;
     struct sockaddr_in serverAddr, clientAddr;
-    socklen_t clientAddrLen;
 
-    if ((serverSock = socket(AF_INET, SOCK_STREAM, 0)) < 0) {
-        perror("socket(2) failed");
+    if ((serverSock = make_server_socket()) < 0) {
+        perror("make_server_socket() failed");
         exit(2);
     }
     printf("socket created\n");
 
-    memset(&serverAddr, 0, sizeof(serverAddr));
-    serverAddr.sin_family = AF_INET;
-    serverAddr.sin_addr.s_addr = htonl(INADDR_ANY);
-    serverAddr.sin_port = htons(SERVER_PORT);
+    if ((result = prepare_server_address(&serverAddr, SERVER_PORT)) != 0) {
+        fprintf(stderr, "prepare_server_address() failed\n");
+        exit(result);
+    }
 
-    if (bind(serverSock, (struct sockaddr *)&serverAddr, sizeof(serverAddr)) < 0) {
-        perror("bind(2) failed");
-        exit(3);
+    if ((result = bind_socket(serverSock, &serverAddr)) != 0) {
+        fprintf(stderr, "bind_socket() failed\n");
+        exit(result);
     }
     printf("binding OK\n");
 
-    if (listen(serverSock, BACKLOG) < 0) {
-        perror("listen(2) failed");
-        exit(4);
+    if ((result = start_listening(serverSock, BACKLOG)) != 0) {
+        fprintf(stderr, "start_listening() failed\n");
+        exit(result);
     }
     printf("listening start\n");
 
-    clientAddrLen = sizeof(clientAddr);
-    if ((clientSock = accept(serverSock, (struct sockaddr *)&clientAddr, &clientAddrLen)) < 0) {
-        perror("accept(2) failed");
-        exit(5);
+    if ((result = wait_until_accepted(serverSock, &clientSock, &clientAddr)) != 0) {
+        fprintf(stderr, "wait_until_accepted() failed\n");
+        exit(result);
     }
     printf("accepted\n");
 
@@ -71,7 +62,7 @@ int main()
 
     if (close(clientSock) < 0) {
         perror("close(2) failed");
-        exit(99);
+        exit(98);
     }
 
     if (close(serverSock) < 0) {

@@ -1,11 +1,11 @@
 CC = gcc
 CFLAGS = -Wall
 
-SRC_DIR = src
-BUILD_DIR = build
+SRCS_DIR = ./src
+BUILD_DIR = ./build
 
-SRCS = $(SRC_DIR)/karasu.c
-OBJS = $(BUILD_DIR)/karasu.o
+SRCS = $(wildcard $(SRCS_DIR)/*.c)
+OBJS = $(SRCS:$(SRCS_DIR)/%.c=$(BUILD_DIR)/%.o)
 TARGET = $(BUILD_DIR)/karasu
 
 .PHONY: test
@@ -13,8 +13,9 @@ TARGET = $(BUILD_DIR)/karasu
 $(TARGET): $(OBJS)
 	$(CC) -o $@ $^
 
-$(OBJS): $(SRCS)
-	$(CC) $(CFLAGS) -c -o $@ $^
+$(BUILD_DIR)/%.o: $(SRCS_DIR)/%.c
+	mkdir -p $(BUILD_DIR)
+	$(CC) $(CFLAGS) -c -o $@ $<
 
 test: $(TARGET)
 	bash ./test/test.sh
