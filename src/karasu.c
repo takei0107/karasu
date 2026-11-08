@@ -8,6 +8,7 @@
 #include <arpa/inet.h>
 
 #define SERVER_PORT 8080
+#define BACKLOG 10
 
 int main()
 {
@@ -29,11 +30,15 @@ int main()
         exit(3);
     }
 
+    if (listen(sock, BACKLOG) < 0) {
+        perror("listen(2) failed");
+        exit(4);
+    }
+
     if (close(sock) < 0) {
         perror("close(2) failed");
         exit(99);
     }
-
 
     return 0;
 }

@@ -3,7 +3,7 @@
 BUILD_DIR=./build
 BIN=$BUILD_DIR/karasu
 
-test_prepare_socket_successfully() {
+test_prepare_socket() {
   $BIN
   result=$?
 
@@ -11,6 +11,7 @@ test_prepare_socket_successfully() {
     0) ;;
     2) echo "socket creation failed" ;;
     3) echo "address binding failed" ;;
+    4) echo "socket listening failed" ;;
     99) echo "socket closing failed" ;;
     *) echo "unknown error"
   esac
@@ -19,7 +20,7 @@ test_prepare_socket_successfully() {
 }
 
 main() {
-  if test_prepare_socket_successfully ; then
+  if test_prepare_socket ; then
     echo "test OK!"
   else
     echo "test NG!"
