@@ -38,7 +38,7 @@ int main()
     }
     printf("accepted\n");
 
-    if ((result = client_recv_message(client)) < 0) {
+    if ((result = client_recv_message(client)) != 0) {
         fprintf(stderr, "client_recv_message() failed\n");
         exit(result);
     }
@@ -48,9 +48,9 @@ int main()
     sendMsg = "karasu";
     strcpy(sendBuf, sendMsg);
     sendLen = strlen(sendMsg);
-    if (send(client->sock, sendBuf, sendLen, 0) != sendLen) {
-        perror("send(2) failed");
-        exit(7);
+    if ((result = client_send_message(client, sendBuf, sendLen)) != 0) {
+        fprintf(stderr, "client_send_message() failed\n");
+        exit(result);
     }
 
     if (close(client->sock) < 0) {

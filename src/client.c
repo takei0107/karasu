@@ -44,8 +44,6 @@ Client *create_client(size_t recvBufSize)
 
 int client_recv_message(Client *client)
 {
-    ssize_t nreceived;
-
     if (client == NULL) {
         fprintf(stderr, "args:client is NULL\n");
         return 99;
@@ -54,6 +52,21 @@ int client_recv_message(Client *client)
     if ((client->nreceived = recv(client->sock, client->recvBuf, client->recvBufSize, 0)) < 0) {
         perror("recv(2)");
         return 6;
+    }
+
+    return 0;
+}
+
+int client_send_message(Client *client, char *message, size_t messageSize)
+{
+    if (client == NULL) {
+        fprintf(stderr, "args:client is NULL\n");
+        return 99;
+    }
+
+    if (send(client->sock, message, messageSize, 0) != messageSize) {
+        perror("send(2)");
+        return 7;
     }
 
     return 0;
