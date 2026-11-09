@@ -1,6 +1,23 @@
 #include "./client.h"
 
-Client *create_client()
+static int client_alloc_recv_buf(Client *client, size_t recvBufSize)
+{
+    if (client == NULL) {
+        fprintf(stderr, "args:client is NULL\n");
+        return -1;
+    }
+
+    if ((client->recvBuf = (char *)malloc(sizeof(char) * recvBufSize)) == NULL) {
+        perror("malloc(3)");
+        return -1;
+    }
+
+    client->recvBufSize = recvBufSize;
+
+    return 0;
+}
+
+Client *create_client(size_t recvBufSize)
 {
     Client *client;
 
@@ -10,10 +27,34 @@ Client *create_client()
         return NULL;
     }
 
+    if (client_alloc_recv_buf(client, recvBufSize) < 0) {
+        fprintf(stderr, "client_alloc_recv_buf() failed\n");
+        return NULL;
+    }
+
     if ((client->addr = alloc_sockaddr_in()) == NULL) {
         fprintf(stderr, "alloc_sockaddr_in() failed\n");
         return NULL;
     }
 
+    client->nreceived = 0;
+
     return client;
+}
+
+int client_recv_message(Client *client)
+{
+    ssize_t nreceived;
+
+    if (client == NULL) {
+        fprintf(stderr, "args:client is NULL\n");
+        return 99;
+    }
+
+    if ((client->nreceived = recv(client->sock, client->recvBuf, client->recvBufSize, 0)) < 0) {
+        perror("recv(2)");
+        return 6;
+    }
+
+    return 0;
 }

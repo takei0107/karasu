@@ -10,11 +10,10 @@
 
 int main()
 {
-    char recvBuf[RECV_BUF_SIZE], sendBuf[SEND_BUF_SIZE];
+    char sendBuf[SEND_BUF_SIZE];
     char *sendMsg;
     int result;
     size_t sendLen;
-    ssize_t recvSize;
     Server *server;
     Client *client;
 
@@ -28,7 +27,7 @@ int main()
         exit(result);
     }
 
-    if ((client = create_client()) == NULL) {
+    if ((client = create_client(RECV_BUF_SIZE)) == NULL) {
         fprintf(stderr, "create_client() failed\n");
         exit(99);
     }
@@ -39,12 +38,12 @@ int main()
     }
     printf("accepted\n");
 
-    if ((recvSize = recv(client->sock, recvBuf, RECV_BUF_SIZE, 0)) < 0) {
-        perror("recv(2) failed");
-        exit(6);
+    if ((result = client_recv_message(client)) < 0) {
+        fprintf(stderr, "client_recv_message() failed\n");
+        exit(result);
     }
-    recvBuf[recvSize] = '\0';
-    printf("received=%s\n", recvBuf);
+    client->recvBuf[client->recvBufSize] = '\0';
+    printf("received=%s\n", client->recvBuf);
 
     sendMsg = "karasu";
     strcpy(sendBuf, sendMsg);
