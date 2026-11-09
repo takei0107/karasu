@@ -2,17 +2,18 @@
 #define SERVER_H
 
 #include "./karasu.h"
+#include "./net.h"
+#include "./client.h"
 
-#include <unistd.h>
-#include <sys/socket.h>
-#include <netinet/in.h>
-#include <netinet/tcp.h>
-#include <arpa/inet.h>
+struct server_t {
+    struct sockaddr_in *addr;
+    int sock;
+    unsigned short port;
+};
+typedef struct server_t Server;
 
-int make_server_socket();
-int prepare_server_address(struct sockaddr_in *addr, unsigned short port);
-int bind_socket(int sock, struct sockaddr_in *addr);
-int start_listening(int sock, int backlog);
-int wait_until_accepted(int sock, int *clientSock, struct sockaddr_in *clientAddr);
+Server *create_server();
+int server_run(Server *server, unsigned short port, int backlog);
+int server_wait_until_accepted(Server *server, Client *client);
 
 #endif
