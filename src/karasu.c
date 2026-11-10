@@ -60,7 +60,7 @@ int main()
 
     if (close(server->sock) < 0) {
         perror("close(2) failed");
-        exit(99);
+        exit(98);
     }
 
     return 0;

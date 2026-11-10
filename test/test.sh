@@ -3,6 +3,8 @@
 BUILD_DIR=./build
 BIN=$BUILD_DIR/karasu
 
+TEST_BUILD_DIR=./test/build
+
 SERVER_IP=127.0.0.1
 SERVER_PORT=8080
 
@@ -64,8 +66,44 @@ test_server() {
   return $result
 }
 
+test_http_request() {
+  local test_bin="$TEST_BUILD_DIR/test.out"
+  gcc -I./src -x c -o "$test_bin" - <<'EOF'
+#include "http_request.c"
+#include <assert.h>
+
+int main()
+{
+  HttpRequest *req;
+  int result;
+
+  if ((req = create_http_request()) == NULL) {
+    fprintf(stderr, "create_http_request() failed\n");
+    exit(1);
+  }
+
+  if ((result = http_request_read_request(req, stdin)) != 0) {
+    fprintf(stderr, "http_request_read_request() failed\n");
+    exit(result);
+  }
+
+  assert(strcmp("GET", req->request_line.method) == 0);
+  assert(strcmp("/test", req->request_line.uri) == 0);
+  assert(strcmp("1.0", req->request_line.http_version) == 0);
+
+  return 0;
+}
+EOF
+  $test_bin <<'EOF'
+GET /test HTTP/1.0
+
+EOF
+}
+
 main() {
-  if test_server ; then
+  mkdir -p "$TEST_BUILD_DIR"
+
+  if test_http_request && test_server ; then
     echo "test OK!"
   else
     echo "test NG!"
