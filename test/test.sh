@@ -234,10 +234,84 @@ EOF
   fi
 }
 
+test_string() {
+  local test_bin="$TEST_BUILD_DIR/test.out"
+  cmd="gcc -I./src -x c -o $test_bin -"
+
+  test_create_string_from_valid_buffer() {
+    $cmd <<'EOF'
+#include "string_ext.c"
+#include <assert.h>
+
+int main()
+{
+  String *str;
+  char *buf = "abcdefg";
+
+  if ((str = create_string_from_buf(buf, strlen(buf))) == NULL) {
+    fprintf(stderr, "create_string_from_buf()\n");
+    exit(1);
+  }
+
+  assert(strcmp(str->buf, buf) == 0);
+  assert(str->bufSize == strlen(buf)+1);
+  assert(strlen(buf) == string_length(str));
+}
+EOF
+    $test_bin
+    result=$?
+    echo -n 'test_create_string_from_valid_buffer '
+    if [ $result -eq 0 ] ; then
+      echo 'PASS'
+      return 0
+    else
+      echo 'NG'
+      return 1
+    fi
+  }
+
+  test_create_string_from_invalid_buffer() {
+    $cmd <<'EOF'
+#include "string_ext.c"
+#include <assert.h>
+
+int main()
+{
+  String *str;
+  char buf[] = {'a', 'b', 'c', '\0', 'd', 'e', '\0'};
+
+  if ((str = create_string_from_buf(buf, sizeof(buf)/sizeof(buf[0])-1)) == NULL) {
+    fprintf(stderr, "create_string_from_buf()\n");
+  }
+
+  assert(str == NULL);
+}
+EOF
+    $test_bin
+    result=$?
+    echo -n 'test_create_string_from_valid_buffer '
+    if [ $result -eq 0 ] ; then
+      echo 'PASS'
+      return 0
+    else
+      echo 'NG'
+      return 1
+    fi
+  }
+
+  if test_create_string_from_valid_buffer && \
+    test_create_string_from_invalid_buffer; then
+    return 0
+  else
+    echo 'test_string failed'
+    return 1
+  fi
+}
+
 main() {
   mkdir -p "$TEST_BUILD_DIR"
 
-  if test_http_request && test_server ; then
+  if test_string && test_http_request && test_server ; then
     echo "test OK!"
   else
     echo "test NG!"

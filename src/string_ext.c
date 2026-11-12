@@ -1,0 +1,63 @@
+#include "./string_ext.h"
+
+static char *alloc_string_buffer(size_t bufSize)
+{
+    char *buf;
+
+    if ((buf = (char *)malloc(sizeof(char) * bufSize)) == NULL) {
+        perror("malloc(3)");
+        return NULL;
+    }
+
+    return buf;
+}
+
+String *create_string_from_buf(const char *buf, size_t len)
+{
+    String *str;
+    size_t bufSize, s_len;
+
+    if ((str = (String *)malloc(sizeof(String))) == NULL) {
+        perror("malloc(3)");
+        return NULL;
+    }
+    str->bufSize = str->len = 0;
+
+    bufSize = len + 1;
+    if ((str->buf = alloc_string_buffer(bufSize)) == NULL) {
+        fprintf(stderr, "alloc_string_buffer() failed\n");
+        return NULL;
+    }
+
+    memcpy(str->buf, buf, bufSize);
+    str->buf[len] = '\0';
+
+    if ((s_len = strlen(str->buf)) != len) {
+        fprintf(stderr, "invalid string length\n");
+        free(str);
+        return NULL;
+    }
+
+    str->bufSize = bufSize;
+    str->len = s_len;
+
+    return str;
+}
+
+void free_string(String *s)
+{
+    if (s == NULL) {
+        fprintf(stderr, "args:s is NULL\n");
+        return;
+    }
+
+    free(s->buf);
+    free(s);
+
+    return;
+}
+
+size_t string_length(const String *s)
+{
+    return s->len;
+}
