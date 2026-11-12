@@ -14,7 +14,7 @@ static int parse_method(char *str, struct request_line_t *request_line, char **n
 
     if (request_line == NULL) {
         fprintf(stderr, "args:request_line is NULL\n");
-        return 99;
+        return HTTP_STATUS_500_INTERNAL_SERVER_ERROR;
     }
 
     if (strstr(str, "GET ") == str
@@ -26,14 +26,14 @@ static int parse_method(char *str, struct request_line_t *request_line, char **n
 
         if (!check_method_length(p-str)) {
             fprintf(stderr, "invalid method length\n");
-            return 99;
+            return HTTP_STATUS_400_BAD_REQUEST;
         }
 
         strncpy(request_line->method, str, p-str);
         *nextp = p + 1;
     } else {
         fprintf(stderr, "invalid method\n");
-        return 100;
+        return HTTP_STATUS_405_METHOD_NOT_ALLOWED;
     }
 
     return 0;
@@ -50,17 +50,17 @@ static int parse_uri(char *str, struct request_line_t *request_line, char **next
 
     if (request_line == NULL) {
         fprintf(stderr, "args:request_line is NULL\n");
-        return 99;
+        return HTTP_STATUS_500_INTERNAL_SERVER_ERROR;
     }
 
     if ((p = strchr(str, ' ')) == NULL) {
         fprintf(stderr, "invalid URI\n");
-        return 101;
+        return HTTP_STATUS_400_BAD_REQUEST;
     }
 
     if (!check_uri_length(p-str)) {
         fprintf(stderr, "length of URI should be less than %d\n", http_uri_max_len);
-        return 102;
+        return HTTP_STATUS_400_BAD_REQUEST;
     }
 
     strncpy(request_line->uri, str, p-str);
@@ -80,7 +80,7 @@ static int parse_http_version(char *str, struct request_line_t *request_line)
 
     if (request_line == NULL) {
         fprintf(stderr, "args:request_line is NULL\n");
-        return 99;
+        return HTTP_STATUS_500_INTERNAL_SERVER_ERROR;
     }
 
     if ((p = strstr(str, "HTTP/")) == str) {
@@ -88,13 +88,13 @@ static int parse_http_version(char *str, struct request_line_t *request_line)
 
         if (!check_version_length(strlen(p))) {
             fprintf(stderr, "length of HTTP-Version should be less than %d\n", http_version_max_len);
-            return 104;
+            return HTTP_STATUS_400_BAD_REQUEST;
         }
 
         strcpy(request_line->http_version, p);
     } else {
         fprintf(stderr, "invalid HTTP-Version\n");
-        return 103;
+        return HTTP_STATUS_400_BAD_REQUEST;
     }
 
     return 0;
@@ -107,7 +107,7 @@ static int parse_request_line(char *str, struct request_line_t *request_line)
 
     if (request_line == NULL) {
         fprintf(stderr, "args:request_line is NULL\n");
-        return 99;
+        return HTTP_STATUS_500_INTERNAL_SERVER_ERROR;
     }
 
     nextp = str;
@@ -145,22 +145,29 @@ HttpRequest *create_http_request()
 int http_request_read_request(HttpRequest *req, FILE *stream)
 {
     char buf[HTTP_REQUEST_PARSER_BUFFER_SIZE];
+    int result;
 
     if (req == NULL) {
         fprintf(stderr, "args:req is NULL\n");
-        return 99;
+        return HTTP_STATUS_500_INTERNAL_SERVER_ERROR;
     }
 
     if (stream == NULL) {
         fprintf(stderr, "args:stream is NULL\n");
-        return 99;
+        return HTTP_STATUS_500_INTERNAL_SERVER_ERROR;
     }
 
     if (fgets(buf, HTTP_REQUEST_PARSER_BUFFER_SIZE, stream) == NULL) {
         perror("fgets(3)");
-        return 99;
+        return HTTP_STATUS_500_INTERNAL_SERVER_ERROR;
     }
 
     buf[strcspn(buf, "\r\n")] = '\0';
-    return parse_request_line(buf, &req->request_line);
+
+    if (KARASU_IS_NG(result = parse_request_line(buf, &req->request_line))) {
+        fprintf(stderr, "parse_request_line() failed\n");
+        return result;
+    }
+
+    return 0;
 }

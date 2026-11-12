@@ -2,6 +2,7 @@
 #define HTTP_REQUEST_H
 
 #include "./karasu.h"
+#include "./http.h"
 
 #define HTTP_METHOD_LEN 7
 #define HTTP_URI_LEN 1024

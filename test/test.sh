@@ -1,5 +1,7 @@
 #!/bin/bash
 
+set -e
+
 BUILD_DIR=./build
 BIN=$BUILD_DIR/karasu
 
@@ -68,7 +70,10 @@ test_server() {
 
 test_http_request() {
   local test_bin="$TEST_BUILD_DIR/test.out"
-  gcc -I./src -x c -o "$test_bin" - <<'EOF'
+  cmd="gcc -I./src -x c -o $test_bin -"
+
+  test_valid_request_line() {
+    $cmd <<'EOF'
 #include "http_request.c"
 #include <assert.h>
 
@@ -91,13 +96,142 @@ int main()
   assert(strcmp("/test", req->request_line.uri) == 0);
   assert(strcmp("1.0", req->request_line.http_version) == 0);
 
-  return 0;
+  exit(0);
 }
 EOF
-  $test_bin <<'EOF'
+    $test_bin <<'EOF'
 GET /test HTTP/1.0
-
 EOF
+    result=$?
+    echo -n 'test_valid_request_line '
+    if [ $result -eq 0 ] ; then
+      echo 'PASS'
+      return 0
+    else
+      echo 'NG'
+      return 1
+    fi
+  }
+
+  test_invalid_request_line() {
+    $cmd <<'EOF'
+#include "http_request.c"
+#include <assert.h>
+
+int main()
+{
+  HttpRequest *req;
+  int result;
+
+  if ((req = create_http_request()) == NULL) {
+    fprintf(stderr, "create_http_request() failed\n");
+    exit(1);
+  }
+
+  if ((result = http_request_read_request(req, stdin)) != 0) {
+    fprintf(stderr, "http_request_read_request() failed\n");
+  }
+
+  assert(result == 405);
+}
+EOF
+    $test_bin <<'EOF'
+ABCDEFGHIJKLMNOPQRSTUVWXYZ
+EOF
+    result=$?
+    echo -n 'test_invalid_request_line '
+    if [ $result -eq 0 ] ; then
+      echo 'PASS'
+      return 0
+    else
+      echo 'NG'
+      return 1
+    fi
+  }
+
+  test_only_method_is_invalid() {
+
+    $cmd <<'EOF'
+#include "http_request.c"
+#include <assert.h>
+
+int main()
+{
+  HttpRequest *req;
+  int result;
+
+  if ((req = create_http_request()) == NULL) {
+    fprintf(stderr, "create_http_request() failed\n");
+    exit(1);
+  }
+
+  if ((result = http_request_read_request(req, stdin)) != 0) {
+    fprintf(stderr, "http_request_read_request() failed\n");
+  }
+
+  assert(result == 405);
+}
+EOF
+    $test_bin <<'EOF'
+GET
+EOF
+    result=$?
+    echo -n 'test_only_method_is_invalid '
+    if [ $result -eq 0 ] ; then
+      echo 'PASS'
+      return 0
+    else
+      echo 'NG'
+      return 1
+    fi
+  }
+
+  test_undefined_method_is_invalid() {
+
+    $cmd <<'EOF'
+#include "http_request.c"
+#include <assert.h>
+
+int main()
+{
+  HttpRequest *req;
+  int result;
+
+  if ((req = create_http_request()) == NULL) {
+    fprintf(stderr, "create_http_request() failed\n");
+    exit(1);
+  }
+
+  if ((result = http_request_read_request(req, stdin)) != 0) {
+    fprintf(stderr, "http_request_read_request() failed\n");
+  }
+
+  assert(result == 405);
+}
+EOF
+    $test_bin <<'EOF'
+TEST /test HTTP/1.0
+EOF
+    result=$?
+    echo -n 'test_undefined_method_is_invalid '
+    if [ $result -eq 0 ] ; then
+      echo 'PASS'
+      return 0
+    else
+      echo 'NG'
+      return 1
+    fi
+  }
+
+  if test_valid_request_line && \
+    test_invalid_request_line && \
+    test_only_method_is_invalid && \
+    test_undefined_method_is_invalid ; then
+    return 0
+  else
+    echo 'test_http_request failed'
+    return 1
+  fi
 }
 
 main() {
