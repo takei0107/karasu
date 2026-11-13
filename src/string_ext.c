@@ -61,3 +61,12 @@ size_t string_length(const String *s)
 {
     return s->len;
 }
+
+char string_last_char(const String *s)
+{
+    if (s->len == 0) {
+        return '\0';
+    } else {
+        return s->buf[s->len-1];
+    }
+}

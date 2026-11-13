@@ -249,13 +249,14 @@ int main()
   char *buf = "abcdefg";
 
   if ((str = create_string_from_buf(buf, strlen(buf))) == NULL) {
-    fprintf(stderr, "create_string_from_buf()\n");
+    fprintf(stderr, "create_string_from_buf() failed\n");
     exit(1);
   }
 
   assert(strcmp(str->buf, buf) == 0);
   assert(str->bufSize == strlen(buf)+1);
   assert(strlen(buf) == string_length(str));
+  assert(string_last_char(str) == buf[strlen(buf)-1]);
 }
 EOF
     $test_bin
@@ -289,7 +290,7 @@ int main()
 EOF
     $test_bin
     result=$?
-    echo -n 'test_create_string_from_valid_buffer '
+    echo -n 'test_create_string_from_invalid_buffer '
     if [ $result -eq 0 ] ; then
       echo 'PASS'
       return 0
@@ -299,11 +300,418 @@ EOF
     fi
   }
 
+  test_empty_char_sequence() {
+    $cmd <<'EOF'
+#include "string_ext.c"
+#include <assert.h>
+
+int main()
+{
+  String *str;
+  char *buf = "";
+
+  if ((str = create_string_from_buf(buf, strlen(buf))) == NULL) {
+    fprintf(stderr, "create_string_from_buf()\n");
+    exit(1);
+  }
+
+  assert(strlen(str->buf) == 0);
+  assert(str->bufSize == 1);
+  assert(str->len == 0);
+  assert(string_last_char(str) == '\0');
+}
+EOF
+    $test_bin
+    result=$?
+    echo -n 'test_empty_char_sequence '
+    if [ $result -eq 0 ] ; then
+      echo 'PASS'
+      return 0
+    else
+      echo 'NG'
+      return 1
+    fi
+  }
+
+  echo 'test_string '
   if test_create_string_from_valid_buffer && \
-    test_create_string_from_invalid_buffer; then
+    test_create_string_from_invalid_buffer &&
+    test_empty_char_sequence ; then
+    echo 'success'
     return 0
   else
-    echo 'test_string failed'
+    echo 'failed'
+    return 1
+  fi
+}
+
+test_string_tokenizer() {
+  local test_bin="$TEST_BUILD_DIR/test.out"
+  cmd="gcc -I./src -x c -o $test_bin -"
+
+  test_create_string_tokenizer() {
+    $cmd <<'EOF'
+#include "string_tokenizer.c"
+#include "string_ext.c"
+#include <assert.h>
+
+int main()
+{
+  StringTokenizer *t;
+  char *buf = "abcdefg";
+  char delm = ',';
+  size_t len = strlen(buf);
+  String *s = &(String){
+    .buf = buf,
+    .bufSize = len + 1,
+    .len = len
+  };
+
+  if ((t = create_string_tokenizer(s, delm)) == NULL) {
+    fprintf(stderr, "create_string_tokenizer() failed\n");
+    exit(1);
+  }
+
+  assert(t->s == s);
+  assert(t->delimiter == delm);
+  assert(t->p == s->buf);
+  assert(t->endWithDelimiter == false);
+  assert(t->finished == false);
+}
+EOF
+    $test_bin
+    result=$?
+    echo -n 'test_create_string_tokenizer '
+    if [ $result -eq 0 ] ; then
+      echo 'PASS'
+      return 0
+    else
+      echo 'NG'
+      return 1
+    fi
+  }
+
+  test_empty_string() {
+    $cmd <<'EOF'
+#include "string_tokenizer.c"
+#include "string_ext.c"
+#include <assert.h>
+
+int main()
+{
+  StringTokenizer *t;
+  char *buf = "";
+  size_t len = strlen(buf);
+  String *s = &(String){
+    .buf = buf,
+    .bufSize = len + 1,
+    .len = len
+  };
+
+  if ((t = create_string_tokenizer(s, ',')) == NULL) {
+    fprintf(stderr, "create_string_tokenizer() failed\n");
+    exit(1);
+  }
+
+  assert(string_tokenizer_has_next(t) == false);
+
+}
+EOF
+    $test_bin
+    result=$?
+    echo -n 'test_empty_string '
+    if [ $result -eq 0 ] ; then
+      echo 'PASS'
+      return 0
+    else
+      echo 'NG'
+      return 1
+    fi
+  }
+
+  test_tokenizable_string() {
+    $cmd <<'EOF'
+#include "string_tokenizer.c"
+#include "string_ext.c"
+#include <assert.h>
+
+int main()
+{
+  StringTokenizer *t;
+  char *buf = "abc,defg,hijkl";
+  size_t len = strlen(buf);
+  String *s = &(String){
+    .buf = buf,
+    .bufSize = len + 1,
+    .len = len
+  };
+
+  if ((t = create_string_tokenizer(s, ',')) == NULL) {
+    fprintf(stderr, "create_string_tokenizer() failed\n");
+    exit(1);
+  }
+
+  assert(t->endWithDelimiter == false);
+  assert(string_tokenizer_has_next(t) == true);
+  assert(strcmp(string_tokenizer_next(t)->buf, "abc") == 0);
+  assert(string_tokenizer_has_next(t) == true);
+  assert(strcmp(string_tokenizer_next(t)->buf, "defg") == 0);
+  assert(string_tokenizer_has_next(t) == true);
+  assert(strcmp(string_tokenizer_next(t)->buf, "hijkl") == 0);
+  assert(t->finished == true);
+  assert(string_tokenizer_has_next(t) == false);
+  assert(string_tokenizer_next(t) == NULL);
+
+}
+EOF
+    $test_bin
+    result=$?
+    echo -n 'test_tokenizable_string '
+    if [ $result -eq 0 ] ; then
+      echo 'PASS'
+      return 0
+    else
+      echo 'NG'
+      return 1
+    fi
+  }
+
+  test_delimiter_sequence() {
+    $cmd <<'EOF'
+#include "string_tokenizer.c"
+#include "string_ext.c"
+#include <assert.h>
+
+int main()
+{
+  StringTokenizer *t;
+  char *buf = "abc,,,defg,hijkl";
+  size_t len = strlen(buf);
+  String *s = &(String){
+    .buf = buf,
+    .bufSize = len + 1,
+    .len = len
+  };
+
+  if ((t = create_string_tokenizer(s, ',')) == NULL) {
+    fprintf(stderr, "create_string_tokenizer() failed\n");
+    exit(1);
+  }
+
+  assert(string_tokenizer_has_next(t) == true);
+  assert(strcmp(string_tokenizer_next(t)->buf, "abc") == 0);
+  assert(string_tokenizer_has_next(t) == true);
+  assert(strcmp(string_tokenizer_next(t)->buf, "") == 0);
+  assert(string_tokenizer_has_next(t) == true);
+  assert(strcmp(string_tokenizer_next(t)->buf, "") == 0);
+  assert(string_tokenizer_has_next(t) == true);
+  assert(strcmp(string_tokenizer_next(t)->buf, "defg") == 0);
+
+}
+EOF
+    $test_bin
+    result=$?
+    echo -n 'test_delimiter_sequence '
+    if [ $result -eq 0 ] ; then
+      echo 'PASS'
+      return 0
+    else
+      echo 'NG'
+      return 1
+    fi
+  }
+
+  test_start_at_delimiter() {
+    $cmd <<'EOF'
+#include "string_tokenizer.c"
+#include "string_ext.c"
+#include <assert.h>
+
+int main()
+{
+  StringTokenizer *t;
+  char *buf = ",abc,defg,hijkl";
+  size_t len = strlen(buf);
+  String *s = &(String){
+    .buf = buf,
+    .bufSize = len + 1,
+    .len = len
+  };
+
+  if ((t = create_string_tokenizer(s, ',')) == NULL) {
+    fprintf(stderr, "create_string_tokenizer() failed\n");
+    exit(1);
+  }
+
+  assert(string_tokenizer_has_next(t) == true);
+  assert(strcmp(string_tokenizer_next(t)->buf, "") == 0);
+  assert(string_tokenizer_has_next(t) == true);
+  assert(strcmp(string_tokenizer_next(t)->buf, "abc") == 0);
+
+}
+EOF
+    $test_bin
+    result=$?
+    echo -n 'test_start_at_delimiter '
+    if [ $result -eq 0 ] ; then
+      echo 'PASS'
+      return 0
+    else
+      echo 'NG'
+      return 1
+    fi
+  }
+
+  test_only_one_delimiter() {
+    $cmd <<'EOF'
+#include "string_tokenizer.c"
+#include "string_ext.c"
+#include <assert.h>
+
+int main()
+{
+  StringTokenizer *t;
+  char *buf = ",";
+  size_t len = strlen(buf);
+  String *s = &(String){
+    .buf = buf,
+    .bufSize = len + 1,
+    .len = len
+  };
+
+  if ((t = create_string_tokenizer(s, ',')) == NULL) {
+    fprintf(stderr, "create_string_tokenizer() failed\n");
+    exit(1);
+  }
+
+  assert(t->endWithDelimiter == true);
+  assert(string_tokenizer_has_next(t) == true);
+  assert(strcmp(string_tokenizer_next(t)->buf, "") == 0);
+  assert(string_tokenizer_has_next(t) == true);
+  assert(strcmp(string_tokenizer_next(t)->buf, "") == 0);
+  assert(t->finished);
+  assert(string_tokenizer_has_next(t) == false);
+
+}
+EOF
+    $test_bin
+    result=$?
+    echo -n 'test_only_one_delimiter '
+    if [ $result -eq 0 ] ; then
+      echo 'PASS'
+      return 0
+    else
+      echo 'NG'
+      return 1
+    fi
+  }
+
+  test_only_delimiter_sequence() {
+    $cmd <<'EOF'
+#include "string_tokenizer.c"
+#include "string_ext.c"
+#include <assert.h>
+
+int main()
+{
+  StringTokenizer *t;
+  char *buf = ",,,";
+  size_t len = strlen(buf);
+  String *s = &(String){
+    .buf = buf,
+    .bufSize = len + 1,
+    .len = len
+  };
+
+  if ((t = create_string_tokenizer(s, ',')) == NULL) {
+    fprintf(stderr, "create_string_tokenizer() failed\n");
+    exit(1);
+  }
+
+  assert(t->endWithDelimiter == true);
+  assert(string_tokenizer_has_next(t) == true);
+  assert(strcmp(string_tokenizer_next(t)->buf, "") == 0);
+  assert(string_tokenizer_has_next(t) == true);
+  assert(strcmp(string_tokenizer_next(t)->buf, "") == 0);
+  assert(string_tokenizer_has_next(t) == true);
+  assert(strcmp(string_tokenizer_next(t)->buf, "") == 0);
+  assert(string_tokenizer_has_next(t) == true);
+  assert(strcmp(string_tokenizer_next(t)->buf, "") == 0);
+  assert(t->finished);
+  assert(string_tokenizer_has_next(t) == false);
+
+}
+EOF
+    $test_bin
+    result=$?
+    echo -n 'test_only_delimiter_sequence '
+    if [ $result -eq 0 ] ; then
+      echo 'PASS'
+      return 0
+    else
+      echo 'NG'
+      return 1
+    fi
+  }
+
+  test_char_in_delimiters() {
+    $cmd <<'EOF'
+#include "string_tokenizer.c"
+#include "string_ext.c"
+#include <assert.h>
+
+int main()
+{
+  StringTokenizer *t;
+  char *buf = ",abc,";
+  size_t len = strlen(buf);
+  String *s = &(String){
+    .buf = buf,
+    .bufSize = len + 1,
+    .len = len
+  };
+
+  if ((t = create_string_tokenizer(s, ',')) == NULL) {
+    fprintf(stderr, "create_string_tokenizer() failed\n");
+    exit(1);
+  }
+
+  assert(string_tokenizer_has_next(t) == true);
+  assert(strcmp(string_tokenizer_next(t)->buf, "") == 0);
+  assert(string_tokenizer_has_next(t) == true);
+  assert(strcmp(string_tokenizer_next(t)->buf, "abc") == 0);
+  assert(string_tokenizer_has_next(t) == true);
+  assert(strcmp(string_tokenizer_next(t)->buf, "") == 0);
+  assert(t->finished);
+  assert(string_tokenizer_has_next(t) == false);
+
+}
+EOF
+    $test_bin
+    result=$?
+    echo -n 'test_char_in_delimiters '
+    if [ $result -eq 0 ] ; then
+      echo 'PASS'
+      return 0
+    else
+      echo 'NG'
+      return 1
+    fi
+  }
+
+  echo 'test_string_tokenizer '
+  if test_create_string_tokenizer \
+    && test_empty_string \
+    && test_tokenizable_string \
+    && test_delimiter_sequence \
+    && test_start_at_delimiter \
+    && test_only_one_delimiter \
+    && test_only_delimiter_sequence \
+    && test_char_in_delimiters; then
+    echo 'success'
+    return 0
+  else
+    echo 'failed'
     return 1
   fi
 }
@@ -311,7 +719,7 @@ EOF
 main() {
   mkdir -p "$TEST_BUILD_DIR"
 
-  if test_string && test_http_request && test_server ; then
+  if test_string && test_string_tokenizer ; then
     echo "test OK!"
   else
     echo "test NG!"

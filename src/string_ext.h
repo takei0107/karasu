@@ -17,5 +17,6 @@ String *create_string_from_buf(const char *buf, size_t len);
 void free_string(String *s);
 
 size_t string_length(const String *s);
+char string_last_char(const String *s);
 
 #endif

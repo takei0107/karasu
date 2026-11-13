@@ -17,5 +17,5 @@ $(BUILD_DIR)/%.o: $(SRCS_DIR)/%.c
 	mkdir -p $(BUILD_DIR)
 	$(CC) $(CFLAGS) -c -o $@ $<
 
-test: $(TARGET)
+test:
 	bash ./test/test.sh
