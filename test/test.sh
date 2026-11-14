@@ -1030,6 +1030,41 @@ EOF
     fi
   }
 
+  test_none_lf_input() {
+    $cmd <<'EOF'
+#include "io.c"
+#include <assert.h>
+
+#define BUFSIZE 5
+
+int main()
+{
+  char buf[BUFSIZE];
+  bool next_is_lf;
+  ssize_t len;
+
+  len = get_line_stored_null_byte(stdin, buf, BUFSIZE, &next_is_lf);
+  assert(len == 3);
+  assert(strcmp(buf, "ABC") == 0);
+  assert(!next_is_lf);
+
+  len = get_line_stored_null_byte(stdin, buf, BUFSIZE, &next_is_lf);
+  assert(len == -1);
+  assert(!next_is_lf);
+}
+EOF
+    printf 'ABC' | $test_bin
+    result=$?
+    echo -n 'test_none_lf_input '
+    if [ $result -eq 0 ] ; then
+      echo 'PASS'
+      return 0
+    else
+      echo 'NG'
+      return 1
+    fi
+  }
+
   echo 'test_get_line_stored_null_byte '
   if test_valid_line && \
     test_only_lf &&
@@ -1037,7 +1072,8 @@ EOF
     test_next_is_lf &&
     test_multi_line &&
     test_enough_buffer &&
-    test_lf_sequence; then
+    test_lf_sequence &&
+    test_none_lf_input; then
     echo 'success'
     return 0
   else

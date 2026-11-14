@@ -19,10 +19,14 @@ ssize_t get_line_stored_null_byte(FILE *stream, char buf[], size_t bufSize, bool
         c = fgetc(stream);
 
         if (c == EOF) {
-            if (!feof(stream)) {
+            if (feof(stream)) {
+                if (nget > 0) {
+                    break;
+                }
+            } else {
                 perror("fgetc(3)");
             }
-            return -1;
+            return c;
         }
 
         buf[nget++] = c;
