@@ -716,10 +716,342 @@ EOF
   fi
 }
 
+test_get_line_stored_null_byte() {
+  local test_bin="$TEST_BUILD_DIR/test.out"
+  cmd="gcc -I./src -x c -o $test_bin -"
+
+  test_valid_line() {
+    $cmd <<'EOF'
+#include "io.c"
+#include <assert.h>
+
+#define BUFSIZE 5
+
+int main()
+{
+  char buf[BUFSIZE];
+  bool next_is_lf;
+  ssize_t len;
+
+  len = get_line_stored_null_byte(stdin, buf, BUFSIZE, &next_is_lf);
+
+  assert(len == BUFSIZE - 1);
+  assert(!next_is_lf);
+  assert(strcmp(buf, "ABC\n") == 0);
+
+  len = get_line_stored_null_byte(stdin, buf, BUFSIZE, &next_is_lf);
+
+  assert(len == -1);
+  assert(!next_is_lf);
+}
+EOF
+    $test_bin <<EOF
+ABC
+EOF
+    result=$?
+    echo -n 'test_valid_line '
+    if [ $result -eq 0 ] ; then
+      echo 'PASS'
+      return 0
+    else
+      echo 'NG'
+      return 1
+    fi
+  }
+
+  test_only_lf() {
+    $cmd <<'EOF'
+#include "io.c"
+#include <assert.h>
+
+#define BUFSIZE 5
+
+int main()
+{
+  char buf[BUFSIZE];
+  bool next_is_lf;
+  ssize_t len;
+
+  len = get_line_stored_null_byte(stdin, buf, BUFSIZE, &next_is_lf);
+
+  assert(len == 1);
+  assert(!next_is_lf);
+  assert(strcmp(buf, "\n") == 0);
+
+  len = get_line_stored_null_byte(stdin, buf, BUFSIZE, &next_is_lf);
+  
+  assert(len == -1);
+  assert(!next_is_lf);
+}
+EOF
+    $test_bin <<EOF
+
+EOF
+    result=$?
+    echo -n 'test_only_lf '
+    if [ $result -eq 0 ] ; then
+      echo 'PASS'
+      return 0
+    else
+      echo 'NG'
+      return 1
+    fi
+  }
+
+  test_empty_input() {
+    $cmd <<'EOF'
+#include "io.c"
+#include <assert.h>
+
+#define BUFSIZE 5
+
+int main()
+{
+  char buf[BUFSIZE];
+  bool next_is_lf;
+  ssize_t len;
+
+  len = get_line_stored_null_byte(stdin, buf, BUFSIZE, &next_is_lf);
+
+  assert(len == -1);
+  assert(!next_is_lf);
+}
+EOF
+    $test_bin <<EOF
+EOF
+    result=$?
+    echo -n 'test_empty_input '
+    if [ $result -eq 0 ] ; then
+      echo 'PASS'
+      return 0
+    else
+      echo 'NG'
+      return 1
+    fi
+  }
+
+  test_next_is_lf() {
+    $cmd <<'EOF'
+#include "io.c"
+#include <assert.h>
+
+#define BUFSIZE 5
+
+int main()
+{
+  char buf[BUFSIZE];
+  bool next_is_lf;
+  ssize_t len;
+
+  len = get_line_stored_null_byte(stdin, buf, BUFSIZE, &next_is_lf);
+
+  assert(len == BUFSIZE-1);
+  assert(strcmp(buf, "ABCD") == 0);
+  assert(next_is_lf);
+
+  len = get_line_stored_null_byte(stdin, buf, BUFSIZE, &next_is_lf);
+
+  assert(len == 1);
+  assert(strcmp(buf, "\n") == 0);
+  assert(&next_is_lf);
+
+  len = get_line_stored_null_byte(stdin, buf, BUFSIZE, &next_is_lf);
+
+  assert(len == -1);
+  assert(!next_is_lf);
+}
+EOF
+    $test_bin <<EOF
+ABCD
+EOF
+    result=$?
+    echo -n 'test_next_is_lf '
+    if [ $result -eq 0 ] ; then
+      echo 'PASS'
+      return 0
+    else
+      echo 'NG'
+      return 1
+    fi
+  }
+
+  test_multi_line() {
+    $cmd <<'EOF'
+#include "io.c"
+#include <assert.h>
+
+#define BUFSIZE 30
+
+int main()
+{
+  char buf[BUFSIZE];
+  bool next_is_lf;
+  ssize_t len;
+
+  len = get_line_stored_null_byte(stdin, buf, BUFSIZE, &next_is_lf);
+
+  assert(len == 8);
+  assert(strcmp(buf, "ABCDEFG\n") == 0);
+  assert(!next_is_lf);
+
+  len = get_line_stored_null_byte(stdin, buf, BUFSIZE, &next_is_lf);
+
+  assert(len == 7);
+  assert(strcmp(buf, "HIJKLM\n") == 0);
+  assert(!next_is_lf);
+
+  len = get_line_stored_null_byte(stdin, buf, BUFSIZE, &next_is_lf);
+
+  assert(len == 4);
+  assert(strcmp(buf, "XYZ\n") == 0);
+  assert(!next_is_lf);
+
+  len = get_line_stored_null_byte(stdin, buf, BUFSIZE, &next_is_lf);
+
+  assert(len == -1);
+  assert(!next_is_lf);
+}
+EOF
+    $test_bin <<EOF
+ABCDEFG
+HIJKLM
+XYZ
+EOF
+    result=$?
+    echo -n 'test_multi_line '
+    if [ $result -eq 0 ] ; then
+      echo 'PASS'
+      return 0
+    else
+      echo 'NG'
+      return 1
+    fi
+  }
+
+  test_enough_buffer() {
+    $cmd <<'EOF'
+#include "io.c"
+#include <assert.h>
+
+#define BUFSIZE 5
+
+int main()
+{
+  char buf[BUFSIZE];
+  bool next_is_lf;
+  ssize_t len;
+
+  len = get_line_stored_null_byte(stdin, buf, BUFSIZE, &next_is_lf);
+  assert(len == 4);
+  assert(strcmp(buf, "ABCD") == 0);
+  assert(next_is_lf);
+
+  len = get_line_stored_null_byte(stdin, buf, BUFSIZE, &next_is_lf);
+  assert(len == 1);
+  assert(strcmp(buf, "\n") == 0);
+  assert(!next_is_lf);
+
+  len = get_line_stored_null_byte(stdin, buf, BUFSIZE, &next_is_lf);
+  assert(len == 4);
+  assert(strcmp(buf, "XYZ\n") == 0);
+  assert(!next_is_lf);
+
+  len = get_line_stored_null_byte(stdin, buf, BUFSIZE, &next_is_lf);
+  assert(len == -1);
+  assert(!next_is_lf);
+}
+EOF
+    $test_bin <<EOF
+ABCD
+XYZ
+EOF
+    result=$?
+    echo -n 'test_enough_buffer '
+    if [ $result -eq 0 ] ; then
+      echo 'PASS'
+      return 0
+    else
+      echo 'NG'
+      return 1
+    fi
+  }
+
+  test_lf_sequence() {
+    $cmd <<'EOF'
+#include "io.c"
+#include <assert.h>
+
+#define BUFSIZE 5
+
+int main()
+{
+  char buf[BUFSIZE];
+  bool next_is_lf;
+  ssize_t len;
+
+  len = get_line_stored_null_byte(stdin, buf, BUFSIZE, &next_is_lf);
+  assert(len == 4);
+  assert(strcmp(buf, "ABCD") == 0);
+  assert(next_is_lf);
+
+  len = get_line_stored_null_byte(stdin, buf, BUFSIZE, &next_is_lf);
+  assert(len == 1);
+  assert(strcmp(buf, "\n") == 0);
+  assert(next_is_lf);
+
+  len = get_line_stored_null_byte(stdin, buf, BUFSIZE, &next_is_lf);
+  assert(len == 1);
+  assert(strcmp(buf, "\n") == 0);
+  assert(next_is_lf);
+
+  len = get_line_stored_null_byte(stdin, buf, BUFSIZE, &next_is_lf);
+  assert(len == 1);
+  assert(strcmp(buf, "\n") == 0);
+  assert(!next_is_lf);
+
+  len = get_line_stored_null_byte(stdin, buf, BUFSIZE, &next_is_lf);
+  assert(len == -1);
+  assert(!next_is_lf);
+}
+EOF
+    $test_bin <<EOF
+ABCD
+
+
+EOF
+    result=$?
+    echo -n 'test_lf_sequence '
+    if [ $result -eq 0 ] ; then
+      echo 'PASS'
+      return 0
+    else
+      echo 'NG'
+      return 1
+    fi
+  }
+
+  echo 'test_get_line_stored_null_byte '
+  if test_valid_line && \
+    test_only_lf &&
+    test_empty_input &&
+    test_next_is_lf &&
+    test_multi_line &&
+    test_enough_buffer &&
+    test_lf_sequence; then
+    echo 'success'
+    return 0
+  else
+    echo 'failed'
+    return 1
+  fi
+}
+
 main() {
   mkdir -p "$TEST_BUILD_DIR"
 
-  if test_string && test_string_tokenizer ; then
+  if test_string && \
+    test_string_tokenizer && \
+    test_get_line_stored_null_byte; then
     echo "test OK!"
   else
     echo "test NG!"
