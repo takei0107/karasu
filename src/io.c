@@ -47,3 +47,34 @@ ssize_t get_line_stored_null_byte(FILE *stream, char buf[], size_t bufSize, bool
 
     return nget;
 }
+
+ssize_t get_line_excluded_lf(FILE *stream, char buf[], size_t bufSize, bool *next_is_lf)
+{
+    size_t untilLFLen;
+    ssize_t len;
+
+    if ((len = get_line_stored_null_byte(stream, buf, bufSize, next_is_lf)) < 0) {
+        if (len != EOF) {
+            fprintf(stderr, "get_line_stored_null_byte() failed\n");
+            return -1;
+        }
+
+        len = 0;
+    }
+
+    untilLFLen = strcspn(buf, LFSTRING);
+
+    if (len > 0 && untilLFLen == len) {
+        // LF is not exist in buf
+        if (!*next_is_lf) {
+            fprintf(stderr, "input size exceeds the maximum line length\n");
+            return -1;
+        }
+    } else {
+        buf[untilLFLen] = '\0';
+        len -= (len - untilLFLen);
+    }
+
+    return len;
+}
+

@@ -1082,12 +1082,424 @@ EOF
   fi
 }
 
+test_get_line_exclude_lf() {
+  local test_bin="$TEST_BUILD_DIR/test.out"
+  cmd="gcc -I./src -x c -o $test_bin -"
+
+  test_valid_line() {
+    $cmd <<'EOF'
+#include "io.c"
+#include <assert.h>
+
+#define BUFSIZE 10
+
+int main()
+{
+  char buf[BUFSIZE];
+  bool next_is_lf;
+  ssize_t len;
+
+  len = get_line_excluded_lf(stdin, buf, BUFSIZE, &next_is_lf);
+
+  assert(len == 5);
+  assert(strcmp(buf, "ABCDE") == 0);
+}
+EOF
+    $test_bin << 'EOF'
+ABCDE
+EOF
+    result=$?
+    echo -n 'test_valid_line '
+    if [ $result -eq 0 ] ; then
+      echo 'PASS'
+      return 0
+    else
+      echo 'NG'
+      return 1
+    fi
+  }
+
+  test_next_is_lf() {
+    $cmd <<'EOF'
+#include "io.c"
+#include <assert.h>
+
+#define BUFSIZE 6
+
+int main()
+{
+  char buf[BUFSIZE];
+  bool next_is_lf;
+  ssize_t len;
+
+  len = get_line_excluded_lf(stdin, buf, BUFSIZE, &next_is_lf);
+  assert(len == 5);
+  assert(next_is_lf);
+  assert(strcmp(buf, "ABCDE") == 0);
+
+  len = get_line_excluded_lf(stdin, buf, BUFSIZE, &next_is_lf);
+  assert(len == 0);
+  assert(!next_is_lf);
+}
+EOF
+    $test_bin << 'EOF'
+ABCDE
+EOF
+    result=$?
+    echo -n 'test_next_is_lf '
+    if [ $result -eq 0 ] ; then
+      echo 'PASS'
+      return 0
+    else
+      echo 'NG'
+      return 1
+    fi
+  }
+
+  test_just_bufsize() {
+    $cmd <<'EOF'
+#include "io.c"
+#include <assert.h>
+
+#define BUFSIZE 7
+
+int main()
+{
+  char buf[BUFSIZE];
+  bool next_is_lf;
+  ssize_t len;
+
+  len = get_line_excluded_lf(stdin, buf, BUFSIZE, &next_is_lf);
+  assert(len == 5);
+  assert(!next_is_lf);
+  assert(strcmp(buf, "ABCDE") == 0);
+
+  len = get_line_excluded_lf(stdin, buf, BUFSIZE, &next_is_lf);
+  assert(len == 0);
+  assert(!next_is_lf);
+}
+EOF
+    $test_bin << 'EOF'
+ABCDE
+EOF
+    result=$?
+    echo -n 'test_just_bufsize '
+    if [ $result -eq 0 ] ; then
+      echo 'PASS'
+      return 0
+    else
+      echo 'NG'
+      return 1
+    fi
+  }
+
+  test_over_than_bufsize() {
+    $cmd <<'EOF'
+#include "io.c"
+#include <assert.h>
+
+#define BUFSIZE 5
+
+int main()
+{
+  char buf[BUFSIZE];
+  bool next_is_lf;
+  ssize_t len;
+
+  len = get_line_excluded_lf(stdin, buf, BUFSIZE, &next_is_lf);
+  assert(len == -1);
+}
+EOF
+    $test_bin << 'EOF'
+ABCDE
+EOF
+    result=$?
+    echo -n 'test_over_than_bufsize '
+    if [ $result -eq 0 ] ; then
+      echo 'PASS'
+      return 0
+    else
+      echo 'NG'
+      return 1
+    fi
+  }
+
+
+  test_multi_line() {
+    $cmd <<'EOF'
+#include "io.c"
+#include <assert.h>
+
+#define BUFSIZE 6
+
+int main()
+{
+  char buf[BUFSIZE];
+  bool next_is_lf;
+  ssize_t len;
+
+  len = get_line_excluded_lf(stdin, buf, BUFSIZE, &next_is_lf);
+  assert(len == 5);
+  assert(next_is_lf);
+  assert(strcmp(buf, "ABCDE") == 0);
+
+  len = get_line_excluded_lf(stdin, buf, BUFSIZE, &next_is_lf);
+  assert(len == 0);
+  assert(!next_is_lf);
+
+  len = get_line_excluded_lf(stdin, buf, BUFSIZE, &next_is_lf);
+  assert(len == 3);
+  assert(next_is_lf);
+  assert(strcmp(buf, "DEF") == 0);
+
+  len = get_line_excluded_lf(stdin, buf, BUFSIZE, &next_is_lf);
+  assert(len == 0);
+  assert(!next_is_lf);
+
+  len = get_line_excluded_lf(stdin, buf, BUFSIZE, &next_is_lf);
+  assert(len == 4);
+  assert(!next_is_lf);
+  assert(strcmp(buf, "HIJK") == 0);
+}
+EOF
+    $test_bin << 'EOF'
+ABCDE
+DEF
+
+HIJK
+EOF
+    result=$?
+    echo -n 'test_multi_line '
+    if [ $result -eq 0 ] ; then
+      echo 'PASS'
+      return 0
+    else
+      echo 'NG'
+      return 1
+    fi
+  }
+
+  echo 'test_get_line_exclude_lf '
+  if test_valid_line && \
+    test_next_is_lf && \
+    test_just_bufsize && \
+    test_over_than_bufsize && \
+    test_multi_line ; then
+    echo 'success'
+    return 0
+  else
+    echo 'failed'
+    return 1
+  fi
+}
+
+test_http_request_read_request() {
+  local test_bin="$TEST_BUILD_DIR/test.out"
+  cmd="gcc -I./src -x c -o $test_bin -"
+
+  test_valid_http_request_line() {
+
+    $cmd <<'EOF'
+#include "http_request.c"
+#include "io.c"
+#include "string_ext.c"
+#include "string_tokenizer.c"
+#include <assert.h>
+
+int main()
+{
+  HttpRequest *req;
+  int result;
+
+  req = create_http_request();
+  assert(req != NULL);
+
+  result = http_request_read_request(req, stdin);
+
+  assert(result == 0);
+  assert(string_compare_str(req->request_line.method, "GET") == 0);
+  assert(string_compare_str(req->request_line.uri, "/test") == 0);
+  assert(string_compare_str(req->request_line.http_version, "1.0") == 0);
+}
+EOF
+    $test_bin <<'EOF'
+GET /test HTTP/1.0
+EOF
+    result=$?
+    echo -n 'test_valid_http_request_line '
+    if [ $result -eq 0 ] ; then
+      echo 'PASS'
+      return 0
+    else
+      echo 'NG'
+      return 1
+    fi
+  }
+
+  test_invalid_method() {
+
+    $cmd <<'EOF'
+#include "http_request.c"
+#include "io.c"
+#include "string_ext.c"
+#include "string_tokenizer.c"
+#include <assert.h>
+
+int main()
+{
+  HttpRequest *req;
+  int result;
+
+  req = create_http_request();
+  assert(req != NULL);
+
+  result = http_request_read_request(req, stdin);
+
+  assert(result == HTTP_STATUS_405_METHOD_NOT_ALLOWED);
+}
+EOF
+    $test_bin <<'EOF'
+INVALID /test HTTP/1.0
+EOF
+    result=$?
+    echo -n 'test_invalid_method '
+    if [ $result -eq 0 ] ; then
+      echo 'PASS'
+      return 0
+    else
+      echo 'NG'
+      return 1
+    fi
+  }
+
+  test_only_method() {
+
+    $cmd <<'EOF'
+#include "http_request.c"
+#include "io.c"
+#include "string_ext.c"
+#include "string_tokenizer.c"
+#include <assert.h>
+
+int main()
+{
+  HttpRequest *req;
+  int result;
+
+  req = create_http_request();
+  assert(req != NULL);
+
+  result = http_request_read_request(req, stdin);
+
+  assert(result == HTTP_STATUS_400_BAD_REQUEST);
+}
+EOF
+    $test_bin <<'EOF'
+GET
+EOF
+    result=$?
+    echo -n 'test_only_method '
+    if [ $result -eq 0 ] ; then
+      echo 'PASS'
+      return 0
+    else
+      echo 'NG'
+      return 1
+    fi
+  }
+
+  test_version_is_not_exist() {
+
+    $cmd <<'EOF'
+#include "http_request.c"
+#include "io.c"
+#include "string_ext.c"
+#include "string_tokenizer.c"
+#include <assert.h>
+
+int main()
+{
+  HttpRequest *req;
+  int result;
+
+  req = create_http_request();
+  assert(req != NULL);
+
+  result = http_request_read_request(req, stdin);
+
+  assert(result == HTTP_STATUS_400_BAD_REQUEST);
+}
+EOF
+    $test_bin <<'EOF'
+GET /test
+EOF
+    result=$?
+    echo -n 'test_version_is_not_exist '
+    if [ $result -eq 0 ] ; then
+      echo 'PASS'
+      return 0
+    else
+      echo 'NG'
+      return 1
+    fi
+  }
+
+  test_extra_token_string() {
+
+    $cmd <<'EOF'
+#include "http_request.c"
+#include "io.c"
+#include "string_ext.c"
+#include "string_tokenizer.c"
+#include <assert.h>
+
+int main()
+{
+  HttpRequest *req;
+  int result;
+
+  req = create_http_request();
+  assert(req != NULL);
+
+  result = http_request_read_request(req, stdin);
+
+  assert(result == HTTP_STATUS_400_BAD_REQUEST);
+}
+EOF
+    $test_bin <<'EOF'
+GET /test HTTP/1.0 abcdefg
+EOF
+    result=$?
+    echo -n 'test_extra_token_string '
+    if [ $result -eq 0 ] ; then
+      echo 'PASS'
+      return 0
+    else
+      echo 'NG'
+      return 1
+    fi
+  }
+
+  if test_valid_http_request_line && \
+    test_invalid_method && \
+    test_only_method && \
+    test_version_is_not_exist && \
+    test_extra_token_string; then
+    return 0
+  else
+    echo 'test_http_request_read_request failed'
+    return 1
+  fi
+}
+
 main() {
   mkdir -p "$TEST_BUILD_DIR"
 
   if test_string && \
     test_string_tokenizer && \
-    test_get_line_stored_null_byte; then
+    test_get_line_stored_null_byte && \
+    test_get_line_exclude_lf ; then
+    # test_http_request_read_request; then
     echo "test OK!"
   else
     echo "test NG!"
