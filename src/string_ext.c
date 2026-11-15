@@ -70,3 +70,18 @@ char string_last_char(const String *s)
         return s->buf[s->len-1];
     }
 }
+
+bool string_compare_str(const String *s1, const char *s2)
+{
+    return strcmp(s1->buf, s2);
+}
+
+char *string_strstr_str(const String *s1, const char *s2)
+{
+    return strstr(s1->buf, s2);
+}
+
+char *string_to_str(const String *s)
+{
+    return s->buf;
+}

@@ -16,7 +16,7 @@ StringTokenizer *create_string_tokenizer(const String *s, char delimiter)
 
     t->s = s;
     t->delimiter = delimiter;
-    t->p = s->buf;
+    t->p = string_to_str(s);
     t->endWithDelimiter = (string_last_char(s) == delimiter) ? true : false;
     t->finished = false;
 
