@@ -1260,6 +1260,9 @@ int main()
   assert(len == 4);
   assert(!next_is_lf);
   assert(strcmp(buf, "HIJK") == 0);
+
+  len = get_line_excluded_lf(stdin, buf, BUFSIZE, &next_is_lf);
+  assert(len == -1);
 }
 EOF
     $test_bin << 'EOF'
