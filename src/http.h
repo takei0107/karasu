@@ -1,6 +1,15 @@
 #ifndef HTTP_H
 #define HTTP_H
 
+// must not include other http* headers
+#include "./karasu.h"
+
+#define SPACE ' '
+
+#define HTTP_VERSION_PREFIX "HTTP/"
+#define HTTP_VERSION_STRING_LEN 3
+#define HTTP_VERSION_1_0 "1.0"
+
 #define HTTP_STATUS_200_OK 200
 #define HTTP_STATUS_201_CREATED 201
 #define HTTP_STATUS_202_ACCEPTED 202
@@ -16,5 +25,7 @@
 #define HTTP_STATUS_502_BAD_GATEWAY 502
 #define HTTP_STATUS_503_SERVICE_UNAVAILABLE 503
 #define HTTP_STATUS_504_GATEWAY_TIMEOUT 504
+
+static char *valid_http_versions[] = {HTTP_VERSION_1_0};
 
 #endif

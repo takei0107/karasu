@@ -29,7 +29,7 @@ String *create_string_from_buf(const char *buf, size_t len)
         return NULL;
     }
 
-    memcpy(str->buf, buf, bufSize);
+    memcpy(str->buf, buf, len);
     str->buf[len] = '\0';
 
     if ((s_len = strlen(str->buf)) != len) {

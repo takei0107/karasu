@@ -1,0 +1,15 @@
+#ifndef HTTP_REQUEST_READER_H
+#define HTTP_REQUEST_READER_H
+
+#include "./stream_reader.h"
+#include "./http_context.h"
+
+struct http_request_reader_t {
+    StreamReader *stream_reader;
+};
+typedef struct http_request_reader_t HttpRequestReader;
+
+HttpRequestReader *create_http_request_reader(HttpContext *ctx, size_t reader_buf_size);
+karasu_result_int http_request_reader_read_request_line(HttpRequestReader *reader, HttpContext *ctx);
+
+#endif

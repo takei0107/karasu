@@ -1,132 +1,203 @@
 #include "./http_request.h"
 
-static const int http_uri_max_len = HTTP_URI_LEN - 1;
-static const int http_version_max_len = HTTP_VERSION_LEN - 1;
-
-static bool check_method_length(size_t len)
+static bool is_valid_method(const String *method)
 {
-    return (len + 1) <= HTTP_METHOD_LEN;
+    return (string_compare_str(method, "GET") == 0)
+        || (string_compare_str(method, "POST") == 0)
+        || (string_compare_str(method, "PUT") == 0)
+        || (string_compare_str(method, "DELETE") == 0)
+        || (string_compare_str(method, "HEAD") == 0);
 }
 
-static int parse_method(char *str, struct request_line_t *request_line, char **nextp)
+static int parse_method(StringTokenizer *tok, struct request_line_t *request_line)
 {
-    char *p;
+    if (tok == NULL) {
+        fprintf(stderr, "args:tok is NULL\n");
+        return NG;
+    }
 
     if (request_line == NULL) {
         fprintf(stderr, "args:request_line is NULL\n");
-        return HTTP_STATUS_500_INTERNAL_SERVER_ERROR;
+        return NG;
     }
 
-    if (strstr(str, "GET ") == str
-            || strstr(str, "POST ") == str
-            || strstr(str, "PUT ") == str
-            || strstr(str, "DELETE ") == str
-            || strstr(str, "HEAD ") == str) {
-        p = strchr(str, ' ');
+    if (!string_tokenizer_has_next(tok)) {
+        fprintf(stderr, "invalid token\n");
+        return NG;
+    }
 
-        if (!check_method_length(p-str)) {
-            fprintf(stderr, "invalid method length\n");
-            return HTTP_STATUS_400_BAD_REQUEST;
-        }
+    if ((request_line->method = string_tokenizer_next(tok)) == NULL) {
+        fprintf(stderr, "string_tokenizer_next() failed\n");
+        return NG;
+    }
 
-        strncpy(request_line->method, str, p-str);
-        *nextp = p + 1;
-    } else {
+    if (!is_valid_method(request_line->method)) {
         fprintf(stderr, "invalid method\n");
-        return HTTP_STATUS_405_METHOD_NOT_ALLOWED;
+        return NG;
+    }
+
+    return OK;
+}
+
+static int parse_uri(StringTokenizer *tok, struct request_line_t *request_line)
+{
+    if (tok == NULL) {
+        fprintf(stderr, "args:tok is NULL\n");
+        return -1;
+    }
+
+    if (request_line == NULL) {
+        fprintf(stderr, "args:request_line is NULL\n");
+        return -1;
+    }
+
+    if (!string_tokenizer_has_next(tok)) {
+        fprintf(stderr, "invalid token\n");
+        return HTTP_STATUS_400_BAD_REQUEST;
+    }
+
+    if ((request_line->uri = string_tokenizer_next(tok)) == NULL) {
+        fprintf(stderr, "string_tokenizer_next() failed\n");
+        return -1;
     }
 
     return 0;
 }
 
-static bool check_uri_length(size_t len)
+static bool is_valid_http_version(const String *http_version)
 {
-    return len <= http_uri_max_len;
-}
+    char *version;
+    int i, n;
 
-static int parse_uri(char *str, struct request_line_t *request_line, char **nextp)
-{
-    char *p;
-
-    if (request_line == NULL) {
-        fprintf(stderr, "args:request_line is NULL\n");
-        return HTTP_STATUS_500_INTERNAL_SERVER_ERROR;
-    }
-
-    if ((p = strchr(str, ' ')) == NULL) {
-        fprintf(stderr, "invalid URI\n");
-        return HTTP_STATUS_400_BAD_REQUEST;
-    }
-
-    if (!check_uri_length(p-str)) {
-        fprintf(stderr, "length of URI should be less than %d\n", http_uri_max_len);
-        return HTTP_STATUS_400_BAD_REQUEST;
-    }
-
-    strncpy(request_line->uri, str, p-str);
-    *nextp = p + 1;
-
-    return 0;
-}
-
-static bool check_version_length(size_t len)
-{
-    return len <= http_version_max_len;
-}
-
-static int parse_http_version(char *str, struct request_line_t *request_line)
-{
-    char *p;
-
-    if (request_line == NULL) {
-        fprintf(stderr, "args:request_line is NULL\n");
-        return HTTP_STATUS_500_INTERNAL_SERVER_ERROR;
-    }
-
-    if ((p = strstr(str, "HTTP/")) == str) {
-        p += strlen("HTTP/");
-
-        if (!check_version_length(strlen(p))) {
-            fprintf(stderr, "length of HTTP-Version should be less than %d\n", http_version_max_len);
-            return HTTP_STATUS_400_BAD_REQUEST;
+    n = sizeof(valid_http_versions) / sizeof(valid_http_versions[0]);
+    for (i = 0, version = valid_http_versions[i]; i < n; i++, version = valid_http_versions[i]) {
+        if (string_compare_str(http_version, version) == 0) {
+            return true;
         }
+    }
 
-        strcpy(request_line->http_version, p);
-    } else {
-        fprintf(stderr, "invalid HTTP-Version\n");
+    return false;
+}
+
+static int pick_http_version(const String *full_http_version, struct request_line_t *request_line)
+{
+    char *p;
+
+    if (full_http_version == NULL) {
+        fprintf(stderr, "args:full_http_version is NULL\n");
+        return -1;
+    }
+
+    if (request_line == NULL) {
+        fprintf(stderr, "args:request_line is NULL\n");
+        return -1;
+    }
+
+    if (string_strstr_str(full_http_version, HTTP_VERSION_PREFIX) != string_to_str(full_http_version)) {
+        fprintf(stderr, "invalid HTTP-version\n");
+        return -1;
+    }
+
+    p = string_to_str(full_http_version) + strlen(HTTP_VERSION_PREFIX);
+
+    if ((request_line->http_version = create_string_from_buf(p, HTTP_VERSION_STRING_LEN)) == NULL) {
+        fprintf(stderr, "create_string_from_buf() failed\n");
+        return -1;
+    }
+
+    return 0;
+}
+
+static int parse_http_version(StringTokenizer *tok, struct request_line_t *request_line)
+{
+    String *full_http_version;
+
+    if (tok == NULL) {
+        fprintf(stderr, "args:tok is NULL\n");
+        return -1;
+    }
+
+    if (request_line == NULL) {
+        fprintf(stderr, "args:request_line is NULL\n");
+        return -1;
+    }
+
+    if (!string_tokenizer_has_next(tok)) {
+        fprintf(stderr, "invalid token\n");
+        return HTTP_STATUS_400_BAD_REQUEST;
+    }
+
+    if ((full_http_version = string_tokenizer_next(tok)) == NULL) {
+        fprintf(stderr, "string_tokenizer_next() failed\n");
+        return -1;
+    }
+
+    if (pick_http_version(full_http_version, request_line) != 0) {
+        fprintf(stderr, "pick_http_version() failed\n");
+        return HTTP_STATUS_400_BAD_REQUEST;
+    }
+
+    if (!is_valid_http_version(request_line->http_version)) {
+        fprintf(stderr, "invalid HTTP-version\n");
         return HTTP_STATUS_400_BAD_REQUEST;
     }
 
     return 0;
 }
 
-static int parse_request_line(char *str, struct request_line_t *request_line)
+static int parse_request_line(const String *line, struct request_line_t *request_line)
 {
+    StringTokenizer *tok;
     int result;
-    char *nextp;
+
+    if (line == NULL) {
+        fprintf(stderr, "args:line is NULL\n");
+        return -1;
+    }
 
     if (request_line == NULL) {
         fprintf(stderr, "args:request_line is NULL\n");
-        return HTTP_STATUS_500_INTERNAL_SERVER_ERROR;
+        return -1;
     }
 
-    nextp = str;
-    if ((result = parse_method(nextp, request_line, &nextp)) != 0) {
+    if ((tok = create_string_tokenizer(line, SPACE)) == NULL) {
+        fprintf(stderr, "create_string_tokenizer() failed\n");
+        return -1;
+    }
+
+    if ((result = parse_method(tok, request_line)) != 0) {
         fprintf(stderr, "parse_method() failed\n");
         return result;
     }
 
-    if ((result = parse_uri(nextp, request_line, &nextp)) != 0) {
+    if ((result = parse_uri(tok, request_line)) != 0) {
         fprintf(stderr, "parse_uri() failed\n");
         return result;
     }
 
-    if ((result = parse_http_version(nextp, request_line)) != 0) {
+    if ((result = parse_http_version(tok, request_line)) != 0) {
         fprintf(stderr, "parse_http_version() failed\n");
         return result;
     }
 
+    if (string_tokenizer_has_next(tok)) {
+        fprintf(stderr, "unexpected token\n");
+        return HTTP_STATUS_400_BAD_REQUEST;
+    }
+
     return 0;
+}
+
+static struct request_line_t *create_request_line_t()
+{
+    struct request_line_t *l;
+
+    if ((l = (struct request_line_t *)malloc(sizeof(struct request_line_t))) == NULL) {
+        perror("malloc(3)");
+        return NULL;
+    }
+
+    return l;
 }
 
 HttpRequest *create_http_request()
@@ -139,32 +210,45 @@ HttpRequest *create_http_request()
         return NULL;
     }
 
+    if ((req->request_line = create_request_line_t()) == NULL) {
+        fprintf(stderr, "create_request_line() failed\n");
+        return NULL;
+    }
+
     return req;
 }
 
-int http_request_read_request(HttpRequest *req, FILE *stream)
+int http_request_read_request(HttpRequest *req, HttpProcessor *proc)
 {
     char buf[HTTP_REQUEST_PARSER_BUFFER_SIZE];
     int result;
+    ssize_t lineLen;
+    String *line;
+    bool next_is_lf;
 
     if (req == NULL) {
+        http_processor_set_status_code(proc, HTTP_STATUS_500_INTERNAL_SERVER_ERROR);
         fprintf(stderr, "args:req is NULL\n");
-        return HTTP_STATUS_500_INTERNAL_SERVER_ERROR;
+        return KARASU_NG;
     }
 
     if (stream == NULL) {
+        http_processor_set_status_code(proc, HTTP_STATUS_500_INTERNAL_SERVER_ERROR);
         fprintf(stderr, "args:stream is NULL\n");
+        return KARASU_NG;
+    }
+
+    if ((lineLen = get_line_excluded_lf(stream, buf, sizeof(buf)/sizeof(buf[0]), &next_is_lf)) < 0) {
+        fprintf(stderr, "get_line_excluded_lf() failed\n");
         return HTTP_STATUS_500_INTERNAL_SERVER_ERROR;
     }
 
-    if (fgets(buf, HTTP_REQUEST_PARSER_BUFFER_SIZE, stream) == NULL) {
-        perror("fgets(3)");
+    if ((line = create_string_from_buf(buf, (size_t)lineLen)) == NULL) {
+        fprintf(stderr, "create_string_from_buf() failed\n");
         return HTTP_STATUS_500_INTERNAL_SERVER_ERROR;
     }
 
-    buf[strcspn(buf, "\r\n")] = '\0';
-
-    if (KARASU_IS_NG(result = parse_request_line(buf, &req->request_line))) {
+    if ((result = parse_request_line(line, &req->request_line)) != 0) {
         fprintf(stderr, "parse_request_line() failed\n");
         return result;
     }

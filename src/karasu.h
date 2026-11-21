@@ -6,12 +6,16 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-#include <string.h>
+#include <limits.h>
 
 #include <unistd.h>
 
-#define KARASU_OK 0
-#define KARASU_IS_SUCCESS(expr) (((expr) == KARASU_OK) ? 1 : 0)
-#define KARASU_IS_FAILE(expr) (!KARASU_IS_SUCCESS(expr))
+#include <string.h>
+
+typedef signed int karasu_result_int;
+#define KARASU_OK (karasu_result_int)0
+#define KARASU_NG (karasu_result_int)-1
+
+#define LF '\n'
 
 #endif
