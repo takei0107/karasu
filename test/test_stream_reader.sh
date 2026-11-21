@@ -221,19 +221,19 @@ int main() {
   reader = create_stream_reader(stdin, bufSize);
   assert(reader != NULL);
 
-  line = stream_reader_read_line(reader);
+  line = _stream_reader_read_line(reader);
   assert(line != NULL);
   assert(!reader->next_is_lf);
   assert(!reader->reached_eof);
   assert(string_compare_str(line, "ABCDEFG\n") == 0);
 
-  line = stream_reader_read_line(reader);
+  line = _stream_reader_read_line(reader);
   assert(line != NULL);
   assert(!reader->next_is_lf);
   assert(!reader->reached_eof);
   assert(string_compare_str(line, "HIJK\n") == 0);
 
-  line = stream_reader_read_line(reader);
+  line = _stream_reader_read_line(reader);
   assert(line != NULL);
   assert(!reader->next_is_lf);
   assert(reader->reached_eof);
@@ -261,13 +261,13 @@ int main() {
   reader = create_stream_reader(stdin, bufSize);
   assert(reader != NULL);
 
-  line = stream_reader_read_line(reader);
+  line = _stream_reader_read_line(reader);
   assert(line != NULL);
   assert(!reader->next_is_lf);
   assert(!reader->reached_eof);
   assert(string_compare_str(line, "ABCD\n") == 0);
 
-  line = stream_reader_read_line(reader);
+  line = _stream_reader_read_line(reader);
   assert(line != NULL);
   assert(!reader->next_is_lf);
   assert(reader->reached_eof);
@@ -294,13 +294,13 @@ int main() {
   reader = create_stream_reader(stdin, bufSize);
   assert(reader != NULL);
 
-  line = stream_reader_read_line_excluded_lf(reader);
+  line = _stream_reader_read_line_excluded_lf(reader);
   assert(line != NULL);
   assert(!reader->next_is_lf);
   assert(!reader->reached_eof);
   assert(string_compare_str(line, "ABCDEFG") == 0);
 
-  line = stream_reader_read_line_excluded_lf(reader);
+  line = _stream_reader_read_line_excluded_lf(reader);
   assert(line != NULL);
   assert(!reader->next_is_lf);
   assert(!reader->reached_eof);
@@ -328,25 +328,25 @@ int main() {
   reader = create_stream_reader(stdin, bufSize);
   assert(reader != NULL);
 
-  line = stream_reader_read_line_excluded_lf(reader);
+  line = _stream_reader_read_line_excluded_lf(reader);
   assert(line != NULL);
   assert(reader->next_is_lf);
   assert(!reader->reached_eof);
   assert(string_compare_str(line, "ABCDE") == 0);
 
-  line = stream_reader_read_line_excluded_lf(reader);
+  line = _stream_reader_read_line_excluded_lf(reader);
   assert(line != NULL);
   assert(!reader->next_is_lf);
   assert(!reader->reached_eof);
   assert(string_compare_str(line, "") == 0);
 
-  line = stream_reader_read_line_excluded_lf(reader);
+  line = _stream_reader_read_line_excluded_lf(reader);
   assert(line != NULL);
   assert(!reader->next_is_lf);
   assert(!reader->reached_eof);
   assert(string_compare_str(line, "FGHI") == 0);
 
-  line = stream_reader_read_line_excluded_lf(reader);
+  line = _stream_reader_read_line_excluded_lf(reader);
   assert(line != NULL);
   assert(!reader->next_is_lf);
   assert(reader->reached_eof);

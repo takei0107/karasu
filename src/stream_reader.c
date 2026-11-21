@@ -2,6 +2,8 @@
 static ssize_t stream_reader_read_line_internal(StreamReader *reader);
 static void stream_reader_store_next_is_lf(StreamReader *reader);
 static char *alloc_stream_reader_buffer(size_t bufSize);
+static String *_stream_reader_read_line(StreamReader *reader);
+static String *_stream_reader_read_line_excluded_lf(StreamReader *reader);
 
 static char *alloc_stream_reader_buffer(size_t bufSize)
 {
@@ -132,7 +134,7 @@ static ssize_t stream_reader_read_line_internal(StreamReader *reader)
     return nget;
 }
 
-String *stream_reader_read_line(StreamReader *reader)
+static String *_stream_reader_read_line(StreamReader *reader)
 {
     ssize_t nread;
     String *line;
@@ -155,7 +157,7 @@ String *stream_reader_read_line(StreamReader *reader)
     return line;
 }
 
-String *stream_reader_read_line_excluded_lf(StreamReader *reader)
+static String *_stream_reader_read_line_excluded_lf(StreamReader *reader)
 {
     size_t len;
     ssize_t nread;
@@ -192,3 +194,24 @@ String *stream_reader_read_line_excluded_lf(StreamReader *reader)
     return line;
 }
 
+String *stream_reader_read_line(StreamReader *reader, bool exclude_lf)
+{
+    String *line;
+
+    if (reader == NULL) {
+        fprintf(stderr, "args:reader is NULL\n");
+        return NULL;
+    }
+
+    if (exclude_lf) {
+        if ((line = _stream_reader_read_line_excluded_lf(reader)) == NULL) {
+            fprintf(stderr, "_stream_reader_read_line_excluded_lf failed\n");
+        }
+    } else {
+        if ((line = _stream_reader_read_line(reader)) == NULL) {
+            fprintf(stderr, "_stream_reader_read_line() failed\n");
+        }
+    }
+
+    return line;
+}

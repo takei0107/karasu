@@ -17,7 +17,6 @@ StreamReader *create_stream_reader(FILE *stream, size_t bufSize);
 ssize_t stream_reader_fill_buf(StreamReader *reader);
 // read one line to buf, then stored null bytes into remaining buffer
 // if next byte to read is LF, then next_is_lf is true else false
-String *stream_reader_read_line(StreamReader *reader);
-String *stream_reader_read_line_excluded_lf(StreamReader *reader);
+String *stream_reader_read_line(StreamReader *reader, bool exclude_lf);
 
 #endif
