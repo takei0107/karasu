@@ -144,8 +144,11 @@ static String *_stream_reader_read_line(StreamReader *reader)
         return NULL;
     }
 
-    if ((nread = stream_reader_read_line_internal(reader)) < 0) {
-        fprintf(stderr, "stream_reader_read_line_internal() failed\n");
+    if ((nread = stream_reader_read_line_internal(reader)) <= 0) {
+        if (nread < 0) {
+            fprintf(stderr, "stream_reader_read_line_internal() failed\n");
+        }
+        // EOF
         return NULL;
     }
 
@@ -169,8 +172,11 @@ static String *_stream_reader_read_line_excluded_lf(StreamReader *reader)
         return NULL;
     }
 
-    if ((nread = stream_reader_read_line_internal(reader)) < 0) {
-        fprintf(stderr, "stream_reader_read_line_internal() failed\n");
+    if ((nread = stream_reader_read_line_internal(reader)) <= 0) {
+        if (nread < 0) {
+            fprintf(stderr, "stream_reader_read_line_internal() failed\n");
+        }
+        // EOF
         return NULL;
     }
 
@@ -214,4 +220,9 @@ String *stream_reader_read_line(StreamReader *reader, bool exclude_lf)
     }
 
     return line;
+}
+
+bool stream_reader_reached_eof(StreamReader *reader)
+{
+    return reader->reached_eof;
 }

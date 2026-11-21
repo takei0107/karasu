@@ -27,19 +27,34 @@ HttpRequestReader *create_http_request_reader(HttpContext *ctx, size_t reader_bu
     return reader;
 }
 
-karasu_result_int http_request_reader_read_line(HttpRequestReader *reader, HttpContext *ctx)
+bool http_request_reader_reached_eof(HttpRequestReader *reader)
 {
+    return stream_reader_reached_eof(reader->stream_reader);
+}
+
+String *http_request_reader_read_line(HttpRequestReader *reader, HttpContext *ctx, bool exclude_lf)
+{
+    String *line;
+
     if (reader == NULL) {
         fprintf(stderr, "args:reader is NULL\n");
         http_context_set_status_code(ctx, HTTP_STATUS_500_INTERNAL_SERVER_ERROR);
-        return KARASU_NG;
+        return NULL;
     }
 
     if (ctx == NULL) {
         fprintf(stderr, "args:ctx is NULL\n");
         http_context_set_status_code(ctx, HTTP_STATUS_500_INTERNAL_SERVER_ERROR);
-        return KARASU_NG;
+        return NULL;
     }
 
-    return KARASU_OK;
+    if ((line = stream_reader_read_line(reader->stream_reader, exclude_lf)) == NULL) {
+        if (!http_request_reader_reached_eof(reader)) {
+            fprintf(stderr, "stream_reader_read_line failed\n");
+            http_context_set_status_code(ctx, HTTP_STATUS_500_INTERNAL_SERVER_ERROR);
+        }
+        return NULL;
+    }
+
+    return line;
 }

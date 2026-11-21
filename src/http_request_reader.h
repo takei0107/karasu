@@ -10,6 +10,8 @@ struct http_request_reader_t {
 typedef struct http_request_reader_t HttpRequestReader;
 
 HttpRequestReader *create_http_request_reader(HttpContext *ctx, size_t reader_buf_size);
-karasu_result_int http_request_reader_read_request_line(HttpRequestReader *reader, HttpContext *ctx);
+String *http_request_reader_read_line(HttpRequestReader *reader, HttpContext *ctx, bool exclude_lf);
+
+bool http_request_reader_reached_eof(HttpRequestReader *reader);
 
 #endif

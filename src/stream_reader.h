@@ -19,4 +19,6 @@ ssize_t stream_reader_fill_buf(StreamReader *reader);
 // if next byte to read is LF, then next_is_lf is true else false
 String *stream_reader_read_line(StreamReader *reader, bool exclude_lf);
 
+bool stream_reader_reached_eof(StreamReader *reader);
+
 #endif

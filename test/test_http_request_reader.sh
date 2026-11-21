@@ -42,6 +42,7 @@ test_read_request_line() {
     HttpRequestReader *reader;
     HttpContext *ctx;
     size_t bufSize = 10;
+    String *line;
 
     ctx = &(HttpContext) {
       .request_stream = stdin,
@@ -51,12 +52,27 @@ test_read_request_line() {
 
     reader = create_http_request_reader(ctx, bufSize);
     assert(reader != NULL);
+    
+    line = http_request_reader_read_line(reader, ctx, false);
+    assert(line != NULL);
+    assert(ctx->status_code == 0);
+    assert(string_compare_str(line, "ABCDE\n") == 0);
 
-    assert(http_request_reader_read_line(reader, ctx) == KARASU_OK);
+    line = http_request_reader_read_line(reader, ctx, true);
+    assert(line != NULL);
+    assert(ctx->status_code == 0);
+    assert(string_compare_str(line, "DEF") == 0);
+
+    line = http_request_reader_read_line(reader, ctx, true);
+    assert(line == NULL);
+    assert(ctx->status_code == 0);
   }
 EOF
 
-  exec_test_bin
+  exec_test_bin <<'EOF'
+ABCDE
+DEF
+EOF
 }
 
 run_test_scripts ${BASH_SOURCE[0]} \
