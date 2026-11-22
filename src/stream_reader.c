@@ -44,6 +44,19 @@ StreamReader *create_stream_reader(FILE *stream, size_t bufSize)
     return reader;
 }
 
+void free_stream_reader(StreamReader *reader)
+{
+    if (reader == NULL) {
+        fprintf(stderr, "args:reader is NULL\n");
+        return;
+    }
+
+    free(reader->buf);
+    free(reader);
+
+    return;
+}
+
 ssize_t stream_reader_fill_buf(StreamReader *reader)
 {
     size_t nread;

@@ -13,6 +13,7 @@ struct stream_reader_t {
 typedef struct stream_reader_t StreamReader;
 
 StreamReader *create_stream_reader(FILE *stream, size_t bufSize);
+void free_stream_reader(StreamReader *reader);
 
 ssize_t stream_reader_fill_buf(StreamReader *reader);
 // read one line to buf, then stored null bytes into remaining buffer

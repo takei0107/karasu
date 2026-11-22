@@ -23,6 +23,16 @@ StringTokenizer *create_string_tokenizer(const String *s, char delimiter)
     return t;
 }
 
+void free_string_tokenizer(StringTokenizer *tok)
+{
+    if (tok == NULL) {
+        fprintf(stderr, "args:tok is NULL\n");
+        return;
+    }
+
+    free(tok);
+}
+
 String *string_tokenizer_next(StringTokenizer *t)
 {
     char cs[2], *p;

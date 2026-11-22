@@ -27,6 +27,19 @@ HttpRequestReader *create_http_request_reader(HttpContext *ctx, size_t reader_bu
     return reader;
 }
 
+void free_http_request_reader(HttpRequestReader *reader)
+{
+    if (reader == NULL) {
+        fprintf(stderr, "args:reader is NULL\n");
+        return;
+    }
+
+    free_stream_reader(reader->stream_reader);
+    free(reader);
+
+    return;
+}
+
 bool http_request_reader_reached_eof(HttpRequestReader *reader)
 {
     return stream_reader_reached_eof(reader->stream_reader);

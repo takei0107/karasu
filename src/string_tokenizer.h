@@ -13,6 +13,7 @@ struct string_tokenizer_t {
 typedef struct string_tokenizer_t StringTokenizer;
 
 StringTokenizer *create_string_tokenizer(const String *s, char delimiter);
+void free_string_tokenizer(StringTokenizer *tok);
 
 String *string_tokenizer_next(StringTokenizer *t);
 bool string_tokenizer_has_next(StringTokenizer *t);

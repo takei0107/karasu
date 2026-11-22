@@ -18,6 +18,8 @@ typedef struct http_context_init_param HttpContextInitParam;
 
 HttpContext *create_http_context();
 karasu_result_int http_context_init(HttpContext *ctx, HttpContextInitParam *param);
+
 void http_context_set_status_code(HttpContext *ctx, int status_code);
+int http_context_status_code(HttpContext *ctx);
 
 #endif

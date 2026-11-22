@@ -37,3 +37,8 @@ void http_context_set_status_code(HttpContext *ctx, int status_code)
 {
     ctx->status_code = status_code;
 }
+
+int http_context_status_code(HttpContext *ctx)
+{
+    return ctx->status_code;
+}
