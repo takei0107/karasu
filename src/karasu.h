@@ -16,6 +16,8 @@ typedef signed int karasu_result_int;
 #define KARASU_OK (karasu_result_int)0
 #define KARASU_NG (karasu_result_int)-1
 
+#define CR '\r'
 #define LF '\n'
+#define CRLF "\r\n"
 
 #endif

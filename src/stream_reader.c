@@ -1,9 +1,12 @@
 #include "./stream_reader.h"
+
 static ssize_t stream_reader_read_line_internal(StreamReader *reader);
-static void stream_reader_store_next_is_lf(StreamReader *reader);
 static char *alloc_stream_reader_buffer(size_t bufSize);
 static String *_stream_reader_read_line(StreamReader *reader);
-static String *_stream_reader_read_line_excluded_lf(StreamReader *reader);
+static String *_stream_reader_read_line_exclude_line_break(StreamReader *reader);
+static bool stream_reader_next_is_cr(StreamReader *reader);
+static bool stream_reader_next_is_lf(StreamReader *reader);
+static bool stream_reader_next_is_eof(StreamReader *reader);
 
 static char *alloc_stream_reader_buffer(size_t bufSize)
 {
@@ -38,7 +41,6 @@ StreamReader *create_stream_reader(FILE *stream, size_t bufSize)
 
     reader->stream = stream;
     reader->bufSize = bufSize;
-    reader->next_is_lf = false;
     reader->reached_eof = false;
 
     return reader;
@@ -57,6 +59,52 @@ void free_stream_reader(StreamReader *reader)
     return;
 }
 
+bool stream_reader_reached_eof(StreamReader *reader)
+{
+    return reader->reached_eof;
+}
+
+void stream_reader_skip(StreamReader *reader)
+{
+    fgetc(reader->stream);
+}
+
+static bool stream_reader_next_is_cr(StreamReader *reader)
+{
+    int c;
+
+    c = fgetc(reader->stream);
+    if (c != EOF) {
+        ungetc(c, reader->stream);
+    }
+
+    return c == CR;
+}
+
+static bool stream_reader_next_is_lf(StreamReader *reader)
+{
+    int c;
+
+    c = fgetc(reader->stream);
+    if (c != EOF) {
+        ungetc(c, reader->stream);
+    }
+
+    return c == LF;
+}
+
+static bool stream_reader_next_is_eof(StreamReader *reader)
+{
+    int c;
+
+    c = fgetc(reader->stream);
+    if (c != EOF) {
+        ungetc(c, reader->stream);
+    }
+
+    return c == EOF;
+}
+
 ssize_t stream_reader_fill_buf(StreamReader *reader)
 {
     size_t nread;
@@ -65,8 +113,6 @@ ssize_t stream_reader_fill_buf(StreamReader *reader)
         fprintf(stderr, "args:reader is NULL\n");
         return -1;
     }
-
-    reader->next_is_lf = false;
 
     if (reader->bufSize == 0) {
         return 0;
@@ -82,29 +128,12 @@ ssize_t stream_reader_fill_buf(StreamReader *reader)
 
     }
 
-    if (!reader->reached_eof) {
-        stream_reader_store_next_is_lf(reader);
-    }
-
     if (nread > SSIZE_MAX) {
         fprintf(stderr, "overflow\n");
         return -1;
     }
 
     return (ssize_t)nread;
-}
-
-static void stream_reader_store_next_is_lf(StreamReader *reader)
-{
-    int c;
-
-    c = fgetc(reader->stream);
-
-    if (c == LF) {
-        reader->next_is_lf = true;
-    }
-
-    ungetc(c, reader->stream);
 }
 
 static ssize_t stream_reader_read_line_internal(StreamReader *reader)
@@ -117,7 +146,6 @@ static ssize_t stream_reader_read_line_internal(StreamReader *reader)
     }
 
     nget = 0;
-    reader->next_is_lf = false;
 
     while (!reader->reached_eof && nget < reader->bufSize) {
         c = fgetc(reader->stream);
@@ -134,14 +162,10 @@ static ssize_t stream_reader_read_line_internal(StreamReader *reader)
 
         reader->buf[nget++] = c;
 
-        if (c == LF) {
+        if (c == CR || c == LF) {
             break;
         }
 
-    }
-
-    if (!reader->reached_eof) {
-        stream_reader_store_next_is_lf(reader);
     }
 
     return nget;
@@ -151,11 +175,6 @@ static String *_stream_reader_read_line(StreamReader *reader)
 {
     ssize_t nread;
     String *line;
-
-    if (reader == NULL) {
-        fprintf(stderr, "args:reader is NULL\n");
-        return NULL;
-    }
 
     if ((nread = stream_reader_read_line_internal(reader)) <= 0) {
         if (nread < 0) {
@@ -173,11 +192,17 @@ static String *_stream_reader_read_line(StreamReader *reader)
     return line;
 }
 
-static String *_stream_reader_read_line_excluded_lf(StreamReader *reader)
+static bool next_is_cr_or_lf_eof(StreamReader *reader) {
+    return stream_reader_next_is_cr(reader)
+        || stream_reader_next_is_lf(reader)
+        || stream_reader_next_is_eof(reader);
+}
+
+static String *_stream_reader_read_line_exclude_line_break(StreamReader *reader)
 {
     size_t len;
     ssize_t nread;
-    char *lfp;
+    char *crp, *lfp;
     String *line;
 
     if (reader == NULL) {
@@ -193,15 +218,35 @@ static String *_stream_reader_read_line_excluded_lf(StreamReader *reader)
         return NULL;
     }
 
-    if ((lfp = memchr(reader->buf, LF, nread)) == NULL) {
+    if ((crp = memchr(reader->buf, CR, nread)) == NULL) {
+        lfp = memchr(reader->buf, LF, nread);
+    }
+
+    if (crp == NULL && lfp == NULL) {
         if (nread == reader->bufSize) {
-            if (!reader->next_is_lf) {
+            // error when next byte is CR nor LF nor EOF
+            if (!next_is_cr_or_lf_eof(reader)) {
                 fprintf(stderr, "input size exceeds the maximum line length\n");
                 return NULL;
             }
+            // skip when next byte is CR
+            if (stream_reader_next_is_cr(reader)) {
+                stream_reader_skip(reader);
+            }
+            // skip when next byte is CR or LF or EOF
+            if (next_is_cr_or_lf_eof(reader)) {
+                stream_reader_skip(reader);
+            }
         }
         len = nread;
-    } else {
+    }
+
+    if (crp != NULL) {
+        if (stream_reader_next_is_lf(reader)) {
+            stream_reader_skip(reader);
+        }
+        len = crp - reader->buf;
+    } else if (lfp != NULL) {
         len = lfp - reader->buf;
     }
 
@@ -213,7 +258,7 @@ static String *_stream_reader_read_line_excluded_lf(StreamReader *reader)
     return line;
 }
 
-String *stream_reader_read_line(StreamReader *reader, bool exclude_lf)
+String *stream_reader_read_line(StreamReader *reader, bool exclude_line_break)
 {
     String *line;
 
@@ -222,9 +267,9 @@ String *stream_reader_read_line(StreamReader *reader, bool exclude_lf)
         return NULL;
     }
 
-    if (exclude_lf) {
-        if ((line = _stream_reader_read_line_excluded_lf(reader)) == NULL) {
-            fprintf(stderr, "_stream_reader_read_line_excluded_lf failed\n");
+    if (exclude_line_break) {
+        if ((line = _stream_reader_read_line_exclude_line_break(reader)) == NULL) {
+            fprintf(stderr, "_stream_reader_read_line_exclude_line_break() failed\n");
         }
     } else {
         if ((line = _stream_reader_read_line(reader)) == NULL) {
@@ -233,9 +278,4 @@ String *stream_reader_read_line(StreamReader *reader, bool exclude_lf)
     }
 
     return line;
-}
-
-bool stream_reader_reached_eof(StreamReader *reader)
-{
-    return reader->reached_eof;
 }
