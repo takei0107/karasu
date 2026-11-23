@@ -40,6 +40,7 @@ String *create_string_from_buf(const char *buf, size_t len)
 
     str->bufSize = bufSize;
     str->len = s_len;
+    str->buf_endp = str->buf + str->len;
 
     return str;
 }

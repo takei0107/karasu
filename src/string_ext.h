@@ -10,6 +10,8 @@ struct string_t {
     size_t bufSize;
     // string length
     size_t len;
+    // pointer to buf + len
+    char *buf_endp;
 };
 typedef struct string_t String;
 
