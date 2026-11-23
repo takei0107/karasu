@@ -1,7 +1,7 @@
 #ifndef IO_H
 #define IO_H
 
-#include "./string_ext.h"
+#include "string_ext.h"
 
 struct stream_reader_t {
     FILE *stream;

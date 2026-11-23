@@ -1,5 +1,5 @@
 CC = gcc
-CFLAGS = -Wall
+CFLAGS = -Wall -Isrc -Isrc/http -Isrc/server
 
 SRCS_DIR = ./src
 BUILD_DIR = ./build

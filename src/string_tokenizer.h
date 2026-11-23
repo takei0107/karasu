@@ -1,7 +1,7 @@
 #ifndef STRING_TOKENIZER_H
 #define STRING_TOKENIZER_H
 
-#include "./string_ext.h"
+#include "string_ext.h"
 
 struct string_tokenizer_t {
     const String *s;

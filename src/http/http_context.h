@@ -2,7 +2,7 @@
 #define HTTP_PROCESSOR_H
 
 // must not include http_request_*.h
-#include "./http.h"
+#include "http.h"
 
 struct http_context_t {
     FILE *request_stream;

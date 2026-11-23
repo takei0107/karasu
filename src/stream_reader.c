@@ -1,4 +1,4 @@
-#include "./stream_reader.h"
+#include "stream_reader.h"
 
 static ssize_t stream_reader_read_line_internal(StreamReader *reader);
 static char *alloc_stream_reader_buffer(size_t bufSize);

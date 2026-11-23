@@ -4,7 +4,7 @@ BIN=$BUILD_DIR/karasu
 TEST_BUILD_DIR="test/build"
 TEST_BIN="$TEST_BUILD_DIR/test.out"
 
-TEST_BIN_BUILD_CMD_FROM_STDIN="gcc -Isrc -x c -o $TEST_BIN -"
+TEST_BIN_BUILD_CMD_FROM_STDIN="gcc -Isrc -Isrc/http -Isrc/server -x c -o $TEST_BIN -"
 
 clean_test_bin() {
   [ -f "$TEST_BIN" ] && rm -f "$TEST_BIN"

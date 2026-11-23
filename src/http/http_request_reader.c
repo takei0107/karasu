@@ -1,4 +1,4 @@
-#include "./http_request_reader.h"
+#include "http_request_reader.h"
 
 HttpRequestReader *create_http_request_reader(const HttpConfig *restrict conf, HttpContext *ctx)
 {

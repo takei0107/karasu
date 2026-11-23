@@ -1,7 +1,7 @@
 #ifndef STRING_EXT_H
 #define STRING_EXT_H
 
-#include "./karasu.h"
+#include "karasu.h"
 
 // struct that guarantees a null-terminated string
 struct string_t {

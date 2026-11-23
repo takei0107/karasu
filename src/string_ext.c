@@ -1,4 +1,4 @@
-#include "./string_ext.h"
+#include "string_ext.h"
 
 static char *alloc_string_buffer(size_t bufSize)
 {

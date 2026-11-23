@@ -1,4 +1,4 @@
-#include "./http_config.h"
+#include "http_config.h"
 
 HttpConfig *create_http_config()
 {

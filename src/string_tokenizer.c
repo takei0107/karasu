@@ -1,4 +1,4 @@
-#include "./string_tokenizer.h"
+#include "string_tokenizer.h"
 
 StringTokenizer *create_string_tokenizer(const String *s, char delimiter)
 {

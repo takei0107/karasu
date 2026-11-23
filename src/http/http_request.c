@@ -1,4 +1,4 @@
-#include "./http_request.h"
+#include "http_request.h"
 
 static HttpRequest *create_http_request();
 static struct request_line_t *create_request_line_t();
@@ -223,6 +223,12 @@ HttpRequest *read_http_request(const HttpConfig *restrict conf, HttpContext *ctx
 {
     HttpRequest *req;
     HttpRequestReader *reader;
+
+    if (conf == NULL) {
+        fprintf(stderr, "args:conf is NULL\n");
+        http_context_set_status_code(ctx, HTTP_STATUS_500_INTERNAL_SERVER_ERROR);
+        return NULL;
+    }
 
     if (ctx == NULL) {
         fprintf(stderr, "args:ctx is NULL\n");
