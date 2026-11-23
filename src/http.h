@@ -7,6 +7,7 @@
 #define SPACE ' '
 
 #define HTTP_VERSION_PREFIX "HTTP/"
+#define HTTP_VERSION_PREFIX_LEN 5
 #define HTTP_VERSION_STRING_LEN 3
 #define HTTP_VERSION_1_0 "1.0"
 
