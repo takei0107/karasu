@@ -1,13 +1,11 @@
 #ifndef HTTP_REQUEST_H
 #define HTTP_REQUEST_H
 
-#include "karasu.h"
-
-#include "string_ext.h"
-
 #include "http.h"
 #include "http_request_reader.h"
 #include "http_context.h"
+
+#include "string_ext.h"
 
 #define HTTP_REQUEST_READER_BUFFER_SIZE 2048
 

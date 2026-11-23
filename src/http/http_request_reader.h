@@ -1,11 +1,11 @@
 #ifndef HTTP_REQUEST_READER_H
 #define HTTP_REQUEST_READER_H
 
-#include "stream_reader.h"
-
 #include "http.h"
 #include "http_config.h"
 #include "http_context.h"
+
+#include "stream_reader.h"
 
 struct http_request_reader_t {
     StreamReader *stream_reader;
