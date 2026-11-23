@@ -4,6 +4,7 @@
 #include "./stream_reader.h"
 
 #include "./http.h"
+#include "./http_config.h"
 #include "./http_context.h"
 
 struct http_request_reader_t {
@@ -11,10 +12,10 @@ struct http_request_reader_t {
 };
 typedef struct http_request_reader_t HttpRequestReader;
 
-HttpRequestReader *create_http_request_reader(HttpContext *ctx, size_t reader_buf_size);
+HttpRequestReader *create_http_request_reader(const HttpConfig *restrict conf, HttpContext *ctx);
 void free_http_request_reader(HttpRequestReader *reader);
 
-String *http_request_reader_read_line(HttpRequestReader *reader, HttpContext *ctx, bool exclude_line_break);
+String *http_request_reader_read_line(HttpRequestReader *reader, HttpContext *ctx);
 
 bool http_request_reader_reached_eof(HttpRequestReader *reader);
 

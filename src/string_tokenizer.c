@@ -58,7 +58,7 @@ String *string_tokenizer_next(StringTokenizer *t)
         len = strcspn(p, cs);
         t->p += len + 1;
 
-        if (t->p >= (t->s->buf + t->s->len) && !t->endWithDelimiter) {
+        if (t->p >= t->s->buf_endp && !t->endWithDelimiter) {
             t->finished = true;
         }
     }

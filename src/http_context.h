@@ -6,6 +6,7 @@
 
 struct http_context_t {
     FILE *request_stream;
+    size_t request_reader_buffer_size;
     int status_code;
     bool is_initialized;
 };

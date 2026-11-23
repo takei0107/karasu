@@ -2,11 +2,14 @@
 #define HTTP_REQUEST_H
 
 #include "./karasu.h"
-#include "./string_ext.h"
-#include "./http.h"
-#include "./http_processor.h"
 
-#define HTTP_REQUEST_PARSER_BUFFER_SIZE 2048
+#include "./string_ext.h"
+
+#include "./http.h"
+#include "./http_request_reader.h"
+#include "./http_context.h"
+
+#define HTTP_REQUEST_READER_BUFFER_SIZE 2048
 
 struct request_line_t {
     String *method;
@@ -19,8 +22,6 @@ struct http_request_t {
 };
 typedef struct http_request_t HttpRequest;
 
-HttpRequest *create_http_request();
-
-int http_request_read_request(HttpRequest *req, HttpProcessor *proc);
+HttpRequest *read_http_request(const HttpConfig *restrict conf, HttpContext *ctx);
 
 #endif

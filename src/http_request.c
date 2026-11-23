@@ -1,5 +1,9 @@
 #include "./http_request.h"
 
+static HttpRequest *create_http_request();
+static struct request_line_t *create_request_line_t();
+static struct request_line_t *read_request_line(HttpRequestReader *reader, HttpContext *ctx);
+
 static bool is_valid_method(const String *method)
 {
     return (string_compare_str(method, "GET") == 0)
@@ -9,59 +13,44 @@ static bool is_valid_method(const String *method)
         || (string_compare_str(method, "HEAD") == 0);
 }
 
-static int parse_method(StringTokenizer *tok, struct request_line_t *request_line)
+static karasu_result_int parse_method(StringTokenizer *tok, struct request_line_t *request_line, HttpContext *ctx)
 {
-    if (tok == NULL) {
-        fprintf(stderr, "args:tok is NULL\n");
-        return NG;
-    }
-
-    if (request_line == NULL) {
-        fprintf(stderr, "args:request_line is NULL\n");
-        return NG;
-    }
-
     if (!string_tokenizer_has_next(tok)) {
         fprintf(stderr, "invalid token\n");
-        return NG;
+        http_context_set_status_code(ctx, HTTP_STATUS_400_BAD_REQUEST);
+        return KARASU_NG;
     }
 
     if ((request_line->method = string_tokenizer_next(tok)) == NULL) {
         fprintf(stderr, "string_tokenizer_next() failed\n");
-        return NG;
+        http_context_set_status_code(ctx, HTTP_STATUS_500_INTERNAL_SERVER_ERROR);
+        return KARASU_NG;
     }
 
     if (!is_valid_method(request_line->method)) {
         fprintf(stderr, "invalid method\n");
-        return NG;
+        http_context_set_status_code(ctx, HTTP_STATUS_400_BAD_REQUEST);
+        return KARASU_NG;
     }
 
-    return OK;
+    return KARASU_OK;
 }
 
-static int parse_uri(StringTokenizer *tok, struct request_line_t *request_line)
+static karasu_result_int parse_uri(StringTokenizer *tok, struct request_line_t *request_line, HttpContext *ctx)
 {
-    if (tok == NULL) {
-        fprintf(stderr, "args:tok is NULL\n");
-        return -1;
-    }
-
-    if (request_line == NULL) {
-        fprintf(stderr, "args:request_line is NULL\n");
-        return -1;
-    }
-
     if (!string_tokenizer_has_next(tok)) {
         fprintf(stderr, "invalid token\n");
-        return HTTP_STATUS_400_BAD_REQUEST;
+        http_context_set_status_code(ctx, HTTP_STATUS_400_BAD_REQUEST);
+        return KARASU_NG;
     }
 
     if ((request_line->uri = string_tokenizer_next(tok)) == NULL) {
         fprintf(stderr, "string_tokenizer_next() failed\n");
-        return -1;
+        http_context_set_status_code(ctx, HTTP_STATUS_500_INTERNAL_SERVER_ERROR);
+        return KARASU_NG;
     }
 
-    return 0;
+    return KARASU_OK;
 }
 
 static bool is_valid_http_version(const String *http_version)
@@ -79,113 +68,130 @@ static bool is_valid_http_version(const String *http_version)
     return false;
 }
 
-static int pick_http_version(const String *full_http_version, struct request_line_t *request_line)
+static karasu_result_int pick_http_version(const String *full_http_version, struct request_line_t *request_line, HttpContext *ctx)
 {
     char *p;
 
-    if (full_http_version == NULL) {
-        fprintf(stderr, "args:full_http_version is NULL\n");
-        return -1;
-    }
-
-    if (request_line == NULL) {
-        fprintf(stderr, "args:request_line is NULL\n");
-        return -1;
-    }
-
     if (string_strstr_str(full_http_version, HTTP_VERSION_PREFIX) != string_to_str(full_http_version)) {
-        fprintf(stderr, "invalid HTTP-version\n");
-        return -1;
+        fprintf(stderr, "invalid HTTP-Version\n");
+        http_context_set_status_code(ctx, HTTP_STATUS_400_BAD_REQUEST);
+        return KARASU_NG;
     }
 
-    p = string_to_str(full_http_version) + strlen(HTTP_VERSION_PREFIX);
+    p = string_to_str(full_http_version) + HTTP_VERSION_PREFIX_LEN;
+
+    if (*(p + 3) != '\0') {
+        fprintf(stderr, "invalid HTTP-Version decimal\n");
+        http_context_set_status_code(ctx, HTTP_STATUS_400_BAD_REQUEST);
+        return KARASU_NG;
+    }
 
     if ((request_line->http_version = create_string_from_buf(p, HTTP_VERSION_STRING_LEN)) == NULL) {
         fprintf(stderr, "create_string_from_buf() failed\n");
-        return -1;
+        http_context_set_status_code(ctx, HTTP_STATUS_500_INTERNAL_SERVER_ERROR);
+        return KARASU_NG;
     }
 
-    return 0;
+    return KARASU_OK;
 }
 
-static int parse_http_version(StringTokenizer *tok, struct request_line_t *request_line)
+static karasu_result_int parse_http_version(StringTokenizer *tok, struct request_line_t *request_line, HttpContext *ctx)
 {
     String *full_http_version;
 
-    if (tok == NULL) {
-        fprintf(stderr, "args:tok is NULL\n");
-        return -1;
-    }
-
-    if (request_line == NULL) {
-        fprintf(stderr, "args:request_line is NULL\n");
-        return -1;
-    }
-
     if (!string_tokenizer_has_next(tok)) {
         fprintf(stderr, "invalid token\n");
-        return HTTP_STATUS_400_BAD_REQUEST;
+        http_context_set_status_code(ctx, HTTP_STATUS_400_BAD_REQUEST);
+        return KARASU_NG;
     }
 
     if ((full_http_version = string_tokenizer_next(tok)) == NULL) {
         fprintf(stderr, "string_tokenizer_next() failed\n");
-        return -1;
+        http_context_set_status_code(ctx, HTTP_STATUS_500_INTERNAL_SERVER_ERROR);
+        return KARASU_NG;
     }
 
-    if (pick_http_version(full_http_version, request_line) != 0) {
+    if (pick_http_version(full_http_version, request_line, ctx) != KARASU_OK) {
         fprintf(stderr, "pick_http_version() failed\n");
-        return HTTP_STATUS_400_BAD_REQUEST;
+        return KARASU_NG;
     }
 
     if (!is_valid_http_version(request_line->http_version)) {
         fprintf(stderr, "invalid HTTP-version\n");
-        return HTTP_STATUS_400_BAD_REQUEST;
+        http_context_set_status_code(ctx, HTTP_STATUS_400_BAD_REQUEST);
+        return KARASU_NG;
     }
 
-    return 0;
+    return KARASU_OK;
 }
 
-static int parse_request_line(const String *line, struct request_line_t *request_line)
+static karasu_result_int parse_request_line(const String *line, struct request_line_t *request_line, HttpContext *ctx)
 {
     StringTokenizer *tok;
-    int result;
-
-    if (line == NULL) {
-        fprintf(stderr, "args:line is NULL\n");
-        return -1;
-    }
-
-    if (request_line == NULL) {
-        fprintf(stderr, "args:request_line is NULL\n");
-        return -1;
-    }
 
     if ((tok = create_string_tokenizer(line, SPACE)) == NULL) {
         fprintf(stderr, "create_string_tokenizer() failed\n");
-        return -1;
+        http_context_set_status_code(ctx, HTTP_STATUS_500_INTERNAL_SERVER_ERROR);
+        return KARASU_NG;
     }
 
-    if ((result = parse_method(tok, request_line)) != 0) {
+    if (parse_method(tok, request_line, ctx) != KARASU_OK) {
         fprintf(stderr, "parse_method() failed\n");
-        return result;
+        return KARASU_NG;
     }
 
-    if ((result = parse_uri(tok, request_line)) != 0) {
+    if (parse_uri(tok, request_line, ctx) != KARASU_OK) {
         fprintf(stderr, "parse_uri() failed\n");
-        return result;
+        return KARASU_NG;
     }
 
-    if ((result = parse_http_version(tok, request_line)) != 0) {
+    if (parse_http_version(tok, request_line, ctx) != KARASU_OK) {
         fprintf(stderr, "parse_http_version() failed\n");
-        return result;
+        http_context_set_status_code(ctx, HTTP_STATUS_400_BAD_REQUEST);
+        return KARASU_NG;
     }
 
     if (string_tokenizer_has_next(tok)) {
         fprintf(stderr, "unexpected token\n");
-        return HTTP_STATUS_400_BAD_REQUEST;
+        http_context_set_status_code(ctx, HTTP_STATUS_400_BAD_REQUEST);
+        return KARASU_NG;
     }
 
-    return 0;
+    free_string_tokenizer(tok);
+
+    return KARASU_OK;
+}
+
+static struct request_line_t *read_request_line(HttpRequestReader *reader, HttpContext *ctx)
+{
+    struct request_line_t *request_line;
+    String *line;
+
+    if ((request_line = create_request_line_t()) == NULL) {
+        fprintf(stderr, "create_request_line_t() failed\n");
+        http_context_set_status_code(ctx, HTTP_STATUS_500_INTERNAL_SERVER_ERROR);
+        return NULL;
+    }
+
+    if ((line = http_request_reader_read_line(reader, ctx)) == NULL) {
+        if (http_request_reader_reached_eof(reader)) {
+            fprintf(stderr, "unexpected EOF\n");
+            http_context_set_status_code(ctx, HTTP_STATUS_400_BAD_REQUEST);
+        } else {
+            fprintf(stderr, "http_request_reader_read_line() failed\n");
+            http_context_set_status_code(ctx, HTTP_STATUS_500_INTERNAL_SERVER_ERROR);
+        }
+        return NULL;
+    }
+
+    if (parse_request_line(line, request_line, ctx) != KARASU_OK) {
+        fprintf(stderr, "parse_request_line() failed\n");
+        return NULL;
+    }
+
+    free_string(line);
+
+    return request_line;
 }
 
 static struct request_line_t *create_request_line_t()
@@ -200,7 +206,7 @@ static struct request_line_t *create_request_line_t()
     return l;
 }
 
-HttpRequest *create_http_request()
+static HttpRequest *create_http_request()
 {
     HttpRequest *req;
 
@@ -210,48 +216,44 @@ HttpRequest *create_http_request()
         return NULL;
     }
 
-    if ((req->request_line = create_request_line_t()) == NULL) {
-        fprintf(stderr, "create_request_line() failed\n");
-        return NULL;
-    }
-
     return req;
 }
 
-int http_request_read_request(HttpRequest *req, HttpProcessor *proc)
+HttpRequest *read_http_request(const HttpConfig *restrict conf, HttpContext *ctx)
 {
-    char buf[HTTP_REQUEST_PARSER_BUFFER_SIZE];
-    int result;
-    ssize_t lineLen;
-    String *line;
-    bool next_is_lf;
+    HttpRequest *req;
+    HttpRequestReader *reader;
 
-    if (req == NULL) {
-        http_processor_set_status_code(proc, HTTP_STATUS_500_INTERNAL_SERVER_ERROR);
-        fprintf(stderr, "args:req is NULL\n");
-        return KARASU_NG;
+    if (ctx == NULL) {
+        fprintf(stderr, "args:ctx is NULL\n");
+        http_context_set_status_code(ctx, HTTP_STATUS_500_INTERNAL_SERVER_ERROR);
+        return NULL;
     }
 
-    if (stream == NULL) {
-        http_processor_set_status_code(proc, HTTP_STATUS_500_INTERNAL_SERVER_ERROR);
-        fprintf(stderr, "args:stream is NULL\n");
-        return KARASU_NG;
+    if (!ctx->is_initialized) {
+        fprintf(stderr, "http-context is not initialized\n");
+        http_context_set_status_code(ctx, HTTP_STATUS_500_INTERNAL_SERVER_ERROR);
+        return NULL;
     }
 
-    if ((lineLen = get_line_excluded_lf(stream, buf, sizeof(buf)/sizeof(buf[0]), &next_is_lf)) < 0) {
-        fprintf(stderr, "get_line_excluded_lf() failed\n");
-        return HTTP_STATUS_500_INTERNAL_SERVER_ERROR;
+    if ((req = create_http_request()) == NULL) {
+        fprintf(stderr, "create_http_request() failed\n");
+        http_context_set_status_code(ctx, HTTP_STATUS_500_INTERNAL_SERVER_ERROR);
+        return NULL;
     }
 
-    if ((line = create_string_from_buf(buf, (size_t)lineLen)) == NULL) {
-        fprintf(stderr, "create_string_from_buf() failed\n");
-        return HTTP_STATUS_500_INTERNAL_SERVER_ERROR;
+    if ((reader = create_http_request_reader(conf, ctx)) == NULL) {
+        fprintf(stderr, "create_http_request_reader() failed\n");
+        http_context_set_status_code(ctx, HTTP_STATUS_500_INTERNAL_SERVER_ERROR);
+        return NULL;
     }
 
-    if ((result = parse_request_line(line, &req->request_line)) != 0) {
-        fprintf(stderr, "parse_request_line() failed\n");
-        return result;
+    if ((req->request_line = read_request_line(reader, ctx)) == NULL) {
+        fprintf(stderr, "read_request_line() failed\n");
+        return NULL;
     }
 
-    return 0;
+    free_http_request_reader(reader);
+
+    return req;
 }

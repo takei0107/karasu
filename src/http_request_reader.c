@@ -1,6 +1,6 @@
 #include "./http_request_reader.h"
 
-HttpRequestReader *create_http_request_reader(HttpContext *ctx, size_t reader_buffer_size)
+HttpRequestReader *create_http_request_reader(const HttpConfig *restrict conf, HttpContext *ctx)
 {
     HttpRequestReader *reader;
 
@@ -19,7 +19,7 @@ HttpRequestReader *create_http_request_reader(HttpContext *ctx, size_t reader_bu
         return NULL;
     }
 
-    if ((reader->stream_reader = create_stream_reader(ctx->request_stream, reader_buffer_size)) == NULL) {
+    if ((reader->stream_reader = create_stream_reader(ctx->request_stream, conf->request_reader_buffer_size)) == NULL) {
         fprintf(stderr, "create_stream_reader() failed\n");
         return NULL;
     }
@@ -45,7 +45,7 @@ bool http_request_reader_reached_eof(HttpRequestReader *reader)
     return stream_reader_reached_eof(reader->stream_reader);
 }
 
-String *http_request_reader_read_line(HttpRequestReader *reader, HttpContext *ctx, bool exclude_line_break)
+String *http_request_reader_read_line(HttpRequestReader *reader, HttpContext *ctx)
 {
     String *line;
 
@@ -61,7 +61,7 @@ String *http_request_reader_read_line(HttpRequestReader *reader, HttpContext *ct
         return NULL;
     }
 
-    if ((line = stream_reader_read_line(reader->stream_reader, exclude_line_break)) == NULL) {
+    if ((line = stream_reader_read_line(reader->stream_reader, true)) == NULL) {
         if (!http_request_reader_reached_eof(reader)) {
             fprintf(stderr, "stream_reader_read_line failed\n");
             http_context_set_status_code(ctx, HTTP_STATUS_500_INTERNAL_SERVER_ERROR);
