@@ -45,7 +45,7 @@ bool http_request_reader_reached_eof(HttpRequestReader *reader)
     return stream_reader_reached_eof(reader->stream_reader);
 }
 
-String *http_request_reader_read_line(HttpRequestReader *reader, HttpContext *ctx, bool exclude_lf)
+String *http_request_reader_read_line(HttpRequestReader *reader, HttpContext *ctx, bool exclude_line_break)
 {
     String *line;
 
@@ -61,7 +61,7 @@ String *http_request_reader_read_line(HttpRequestReader *reader, HttpContext *ct
         return NULL;
     }
 
-    if ((line = stream_reader_read_line(reader->stream_reader, exclude_lf)) == NULL) {
+    if ((line = stream_reader_read_line(reader->stream_reader, exclude_line_break)) == NULL) {
         if (!http_request_reader_reached_eof(reader)) {
             fprintf(stderr, "stream_reader_read_line failed\n");
             http_context_set_status_code(ctx, HTTP_STATUS_500_INTERNAL_SERVER_ERROR);
