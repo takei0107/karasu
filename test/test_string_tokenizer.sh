@@ -135,6 +135,10 @@ int main()
   assert(strcmp(string_tokenizer_next(t)->buf, "") == 0);
   assert(string_tokenizer_has_next(t) == true);
   assert(strcmp(string_tokenizer_next(t)->buf, "defg") == 0);
+  assert(string_tokenizer_has_next(t) == true);
+  assert(strcmp(string_tokenizer_next(t)->buf, "hijkl") == 0);
+  assert(string_tokenizer_has_next(t) == false);
+  assert(string_tokenizer_next(t) == NULL);
 
 }
 EOF
@@ -168,6 +172,12 @@ int main()
   assert(strcmp(string_tokenizer_next(t)->buf, "") == 0);
   assert(string_tokenizer_has_next(t) == true);
   assert(strcmp(string_tokenizer_next(t)->buf, "abc") == 0);
+  assert(string_tokenizer_has_next(t) == true);
+  assert(strcmp(string_tokenizer_next(t)->buf, "defg") == 0);
+  assert(string_tokenizer_has_next(t) == true);
+  assert(strcmp(string_tokenizer_next(t)->buf, "hijkl") == 0);
+  assert(string_tokenizer_has_next(t) == false);
+  assert(string_tokenizer_next(t) == NULL);
 
 }
 EOF
