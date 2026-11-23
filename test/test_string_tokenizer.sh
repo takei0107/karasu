@@ -17,7 +17,8 @@ int main()
   String *s = &(String){
     .buf = buf,
     .bufSize = len + 1,
-    .len = len
+    .len = len,
+    .buf_endp = buf + len,
   };
 
   if ((t = create_string_tokenizer(s, delm)) == NULL) {
@@ -50,7 +51,8 @@ int main()
   String *s = &(String){
     .buf = buf,
     .bufSize = len + 1,
-    .len = len
+    .len = len,
+    .buf_endp = buf + len,
   };
 
   if ((t = create_string_tokenizer(s, ',')) == NULL) {
@@ -80,7 +82,8 @@ int main()
   String *s = &(String){
     .buf = buf,
     .bufSize = len + 1,
-    .len = len
+    .len = len,
+    .buf_endp = buf + len,
   };
 
   if ((t = create_string_tokenizer(s, ',')) == NULL) {
@@ -119,7 +122,8 @@ int main()
   String *s = &(String){
     .buf = buf,
     .bufSize = len + 1,
-    .len = len
+    .len = len,
+    .buf_endp = buf + len,
   };
 
   if ((t = create_string_tokenizer(s, ',')) == NULL) {
@@ -160,7 +164,8 @@ int main()
   String *s = &(String){
     .buf = buf,
     .bufSize = len + 1,
-    .len = len
+    .len = len,
+    .buf_endp = buf + len,
   };
 
   if ((t = create_string_tokenizer(s, ',')) == NULL) {
@@ -199,7 +204,8 @@ int main()
   String *s = &(String){
     .buf = buf,
     .bufSize = len + 1,
-    .len = len
+    .len = len,
+    .buf_endp = buf + len,
   };
 
   if ((t = create_string_tokenizer(s, ',')) == NULL) {
@@ -235,7 +241,8 @@ int main()
   String *s = &(String){
     .buf = buf,
     .bufSize = len + 1,
-    .len = len
+    .len = len,
+    .buf_endp = buf + len,
   };
 
   if ((t = create_string_tokenizer(s, ',')) == NULL) {
@@ -275,7 +282,8 @@ int main()
   String *s = &(String){
     .buf = buf,
     .bufSize = len + 1,
-    .len = len
+    .len = len,
+    .buf_endp = buf + len,
   };
 
   if ((t = create_string_tokenizer(s, ',')) == NULL) {
