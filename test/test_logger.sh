@@ -157,6 +157,27 @@ EOF
   fi
 }
 
+test_app_perror() {
+  $TEST_BIN_BUILD_CMD_FROM_STDIN <<'EOF'
+#include "logger.c"
+#include <assert.h>
+
+int main()
+{
+  assert(init_app_logger(LOG_STDOUT, stdout) == KARASU_OK);
+  errno = EUSERS;
+  app_perror("printf(3)");
+}
+EOF
+
+  expected=$(printf "printf(3): Too many users\n")
+  got=$(exec_test_bin)
+  if [ "$got" != "$expected" ]; then
+    echo "expected=$expected, but got=$got" 1>&2
+    return 1
+  fi
+}
+
 run_test_scripts ${BASH_SOURCE[0]} \
   test_create_logger \
   test_create_stdout_logger \
@@ -165,4 +186,5 @@ run_test_scripts ${BASH_SOURCE[0]} \
   test_init_app_logger \
   test_logger_log_fmt \
   test_logger_perror \
-  test_app_log_fmt
+  test_app_log_fmt \
+  test_app_perror

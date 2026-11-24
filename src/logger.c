@@ -40,6 +40,11 @@ void app_log_fmt(const char *fmt, ...)
     va_end(args);
 }
 
+void app_perror(const char *s)
+{
+    logger_perror(app_logger, s);
+}
+
 static Logger *alloc_logger()
 {
     Logger *logger;

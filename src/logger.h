@@ -23,7 +23,9 @@ Logger *create_stderr_logger();
 Logger *create_file_logger(FILE *fp);
 
 void app_log_fmt(const char *fmt, ...);
+void app_perror(const char *s);
 
 void logger_log_fmt(Logger *logger, const char *fmt, ...);
+void logger_perror(Logger *logger, const char *s);
 
 #endif
