@@ -11,6 +11,7 @@ int main()
 {
   XmallocResult result = xmalloc(1);
   assert(result.internal.reason == Success);
+  assert(result.internal.system_errno == 0);
   assert(result.ptr != NULL);
 }
 EOF
@@ -27,6 +28,7 @@ int main()
 {
   XmallocResult result = xmalloc(SIZE_MAX);
   assert(result.internal.reason == ErrorMallocFailed);
+  assert(result.internal.system_errno == ENOMEM);
   assert(result.ptr == NULL);
 }
 EOF
