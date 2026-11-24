@@ -5,6 +5,10 @@
 #include <stdlib.h>
 #include <stdint.h>
 #include <stdbool.h>
+#include <stdarg.h>
+
+#include <error.h>
+#include <errno.h>
 
 #include <limits.h>
 
@@ -12,9 +16,9 @@
 
 #include <string.h>
 
-typedef signed int karasu_result_int;
+typedef unsigned int karasu_result_int;
 #define KARASU_OK (karasu_result_int)0
-#define KARASU_NG (karasu_result_int)-1
+#define KARASU_NG (karasu_result_int)1
 
 #define CR '\r'
 #define LF '\n'
