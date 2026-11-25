@@ -4,9 +4,9 @@
 #include "karasu.h"
 
 enum error_reason {
-    Success,
-    CommonError,
-    ErrorMallocFailed,
+    NONE,
+    COMMON_ERROR,
+    ERROR_MALLOC_FAILED,
 };
 typedef enum error_reason ErrorReason;
 
@@ -28,7 +28,7 @@ typedef struct result_t Result;
 
 #define COMMON_ERROR() \
     ((Result) { \
-        .reason = CommonError, \
+        .reason = COMMON_ERROR, \
         .system_errno = 0, \
         .file = __FILE__, \
         .line = __LINE__ \
@@ -36,14 +36,14 @@ typedef struct result_t Result;
 
 #define SUCCESS() \
     ((Result) { \
-        .reason = Success, \
+        .reason = NONE, \
         .system_errno = 0, \
         .file = NULL, \
         .line = 0 \
     })
 
 #define RESULT_IS_SUCCESS(r) \
-    ((r.reason == Success) ? true : false)
+    ((r.reason == NONE) ? true : false)
 
 struct ptr_result_t {
     Result inner;
