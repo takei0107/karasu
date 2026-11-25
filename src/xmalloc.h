@@ -2,14 +2,8 @@
 #define XMALLOC_H
 
 #include "karasu.h"
-#include "error_ext.h"
+#include "result.h"
 
-struct xmalloc_result_t {
-    Result internal;
-    void *ptr;
-};
-typedef struct xmalloc_result_t XmallocResult;
-
-XmallocResult xmalloc(size_t size);
+PtrResult xmalloc(size_t size);
 
 #endif

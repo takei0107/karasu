@@ -1,18 +1,12 @@
 #include "xmalloc.h"
 
-XmallocResult xmalloc(size_t size)
+PtrResult xmalloc(size_t size)
 {
     void *ptr;
 
     if ((ptr = malloc(size)) == NULL) {
-        return (XmallocResult) {
-            .internal = ERROR(ErrorMallocFailed),
-            .ptr = NULL,
-        };
+        return ERROR_PTR_RESULT(ERROR(ErrorMallocFailed));
     }
 
-    return (XmallocResult) {
-        .internal = SUCCESS(),
-        .ptr = ptr,
-    };
+    return SUCCESS_PTR_RESULT(ptr);
 }
