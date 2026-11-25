@@ -9,10 +9,14 @@ test_xmalloc() {
 
 int main()
 {
-  XmallocResult result = xmalloc(1);
-  assert(result.internal.reason == Success);
-  assert(result.internal.system_errno == 0);
-  assert(result.ptr != NULL);
+  PtrResult presult = xmalloc(1);
+  assert(presult.inner.reason == Success);
+  assert(presult.inner.system_errno == 0);
+  assert(presult.ptr != NULL);
+
+  char *p = presult.ptr;
+  *p = 'x';
+  assert(*(char *)presult.ptr == 'x');
 }
 EOF
 
@@ -26,10 +30,10 @@ test_xmalloc_failed() {
 
 int main()
 {
-  XmallocResult result = xmalloc(SIZE_MAX);
-  assert(result.internal.reason == ErrorMallocFailed);
-  assert(result.internal.system_errno == ENOMEM);
-  assert(result.ptr == NULL);
+  PtrResult presult = xmalloc(SIZE_MAX);
+  assert(presult.inner.reason == ErrorMallocFailed);
+  assert(presult.inner.system_errno == ENOMEM);
+  assert(presult.ptr == NULL);
 }
 EOF
 
